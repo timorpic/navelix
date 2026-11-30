@@ -8,7 +8,7 @@ export interface AppBuildInfo {
   isDockerBuild: boolean;
 }
 
-const DEFAULT_VERSION = "2026.11.2";
+const DEFAULT_VERSION = "2026.11.3";
 
 /**
  * 获取系统当前真实构建元数据
