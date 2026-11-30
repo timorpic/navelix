@@ -1,6 +1,7 @@
 import { recordAuditLog } from "./audit.ts";
 import { db, type UserRow } from "./db.ts";
 import { hashPassword, verifyPassword } from "./auth.ts";
+import { runInTransaction } from "./db/transaction.ts";
 
 /**
  * 个人资料自助修改的领域逻辑（下沉自 api/auth/profile/route.ts）。
@@ -72,8 +73,7 @@ export function updateProfile(
   }
 
   // 3. 全部校验通过后一次性写入
-  db.exec("BEGIN IMMEDIATE;");
-  try {
+  runInTransaction(db, "profile_update", () => {
     if (newHash !== null) {
       db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(newHash, userId);
     }
@@ -91,11 +91,7 @@ export function updateProfile(
       db.prepare("UPDATE users SET bio = ? WHERE id = ?").run(bio, userId);
     }
     recordAuditLog({ userId, action: newHash !== null ? "auth.password.changed" : "auth.profile.updated", target: userId });
-    db.exec("COMMIT;");
-  } catch (e) {
-    db.exec("ROLLBACK;");
-    throw e;
-  }
+  });
 
   return { ok: true, passwordChanged: newHash !== null };
 }

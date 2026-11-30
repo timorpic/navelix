@@ -7,6 +7,7 @@ import type { Category, Project, SiteLink, SystemConfig, TodoItem } from "@/type
 import { validateConfigPatch } from "./config-validation.ts";
 import { encryptSecret } from "./secret.ts";
 import { applyEEGateToConfig } from "./ee-gate.ts";
+import { runInTransaction } from "./db/transaction.ts";
 import {
   USER_CONFIG_MAPPED_COLUMNS,
   isGlobalScoped,
@@ -448,8 +449,7 @@ export function saveUserConfigs(
   if (globalFields.length && !db.prepare("SELECT 1 FROM users WHERE id = ? AND role = 'admin'").get(userId)) {
     throw new Error("仅管理员可修改系统配置");
   }
-  db.exec("SAVEPOINT user_config_save");
-  try {
+  runInTransaction(db, "user_config_save", () => {
     // 安全告警：自定义脚本/CSS 会绕过 CSP 直接注入到所有访客页面。
     // 此处仅记录日志供运维审计；写入权限已由 POST /api/user/data 的 admin 角色门禁收口。
     if (typeof globalCfg.customHeadScripts === "string" && globalCfg.customHeadScripts.trim() !== "") {
@@ -487,9 +487,5 @@ export function saveUserConfigs(
       saveGlobalConfig(globalCfg);
       recordConfigAuditLog(userId, diffConfigChanges(current, globalCfg));
     }
-    db.exec("RELEASE user_config_save");
-  } catch (error) {
-    db.exec("ROLLBACK TO user_config_save; RELEASE user_config_save");
-    throw error;
-  }
+  });
 }

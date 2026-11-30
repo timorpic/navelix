@@ -106,8 +106,8 @@ app (页面 / Route Handler)
 | ENF-01 | API 路由日志覆盖 | 日志端点外的路由均需 `withRequestLogging` | AST/文本检查固定 | 已收敛 |
 | ENF-02 | 客户端数据访问入口 | 通知与当前用户读取必须经 `lib/client` | 文本检查固定 | 已收敛 |
 | ENF-03 | API 请求体读取入口 | 路由不得直接调用 `req.json()` | 文本检查固定 | 已收敛 |
-| TX-01 | 事务封装不统一 | `BEGIN IMMEDIATE`、`SAVEPOINT` 各自实现 | 单一事务助手 | 待处理 |
-| TX-02 | 恢复表与级联删除表各维护一份 | `db-restore.ts`、`admin-users.ts` | 共享表清单 | 待处理 |
+| TX-01 | 事务封装不统一 | `BEGIN IMMEDIATE`、`SAVEPOINT` 各自实现 | 单一事务助手 | 已收敛（领域与运行时统一；历史迁移保持原样） |
+| TX-02 | 恢复表与级联删除表各维护一份 | `db-restore.ts`、`admin-users.ts` | 共享表清单 | 已收敛 |
 
 ## 6. 治理原则
 
@@ -132,7 +132,8 @@ app (页面 / Route Handler)
 
 - 工作区批量快照写入（`user-data.ts`）仍与领域单条写入语义不同：不触发指派通知，
   也不联动项目时间戳；迁移前需确认快照覆盖语义。
-- 事务封装仍有 `BEGIN IMMEDIATE` 与 `SAVEPOINT` 多套实现，统一为单一助手属于跨领域改动。
+- 历史迁移（`migrations/versions/`）保留各自的显式事务写法，以维持升级路径稳定；
+  运行时与领域写操作已统一走 `db/transaction.ts`。
 - UI 仅抽取了 `Card`、`Modal` 与空态；表单字段与徽章原语尚未收敛。
 - 历史 `user_configs` 行若由 v14 的默认插入创建，可能保留旧默认值
   （`theme='light'`、`link_status_enabled=1`）；无法区分用户主动选择，未做回填。
@@ -156,4 +157,5 @@ app (页面 / Route Handler)
 | 7 | `4a760df` | 抽取共享 `Card` 并迁移 7 处后台卡片表面样式 |
 | 复审 | `16751a0` | 修复资料表单逐字段同步、AI 优先级/空色值、批量链接事件与弹窗遮罩策略 |
 | 8 | `b484b9d` | API 请求体统一经 `readJsonBody`，按路由设置大小上限并加约束 |
-| 9 | 待填 | 动态错误显式 `code`，favicon 缺失改 404，`ok`/`success` 记为文档契约 |
+| 9 | `b97c714` | 动态错误显式 `code`，favicon 缺失改 404，`ok`/`success` 记为文档契约 |
+| 10 | 待填 | 统一事务入口；用户表清单集中并由恢复/级联删除共用 |

@@ -4,6 +4,7 @@ import { recordAuditLog } from "../audit.ts";
 import { readLogSettings, saveLogSettings, normalizeLogSettings } from "./settings.ts";
 import { cleanupCandidates, removeLogFiles, withLogLease, type LogFile } from "./store.ts";
 import type { LogCleanupPreview, LogCleanupResult, LogSettings } from "./types.ts";
+import { runInTransaction } from "../db/transaction.ts";
 
 interface Preview { actorId: string; expires: number; cutoff: number; auditCount: number; files: LogFile[]; settings: LogSettings; currentHash: string; }
 const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -38,13 +39,13 @@ export function updateLogSettings(actorId: string, patch: unknown, token?: strin
       if (settings.level === "debug" && preview.settings.level === "debug") settings.debugUntil = preview.settings.debugUntil;
       if (hash(preview.settings) !== hash(settings)) throw new Error("Settings differ from cleanup preview");
     }
-    db.exec("BEGIN IMMEDIATE");
     try {
-      recordAuditLog({ userId: actorId, action: "logs.settings.updated", details: JSON.stringify(Object.keys(settings).filter(key => JSON.stringify(current[key as keyof LogSettings]) !== JSON.stringify(settings[key as keyof LogSettings])).map(field => ({ field, from: current[field as keyof LogSettings], to: settings[field as keyof LogSettings] }))) });
-      saveLogSettings(settings);
-      if (token) db.prepare("DELETE FROM system_settings WHERE key = ?").run(`logging_preview_${token}`);
-      db.exec("COMMIT");
-    } catch (error) { db.exec("ROLLBACK"); saveLogSettings(current); throw error; }
+      runInTransaction(db, "log_settings_update", () => {
+        recordAuditLog({ userId: actorId, action: "logs.settings.updated", details: JSON.stringify(Object.keys(settings).filter(key => JSON.stringify(current[key as keyof LogSettings]) !== JSON.stringify(settings[key as keyof LogSettings])).map(field => ({ field, from: current[field as keyof LogSettings], to: settings[field as keyof LogSettings] }))) });
+        saveLogSettings(settings);
+        if (token) db.prepare("DELETE FROM system_settings WHERE key = ?").run(`logging_preview_${token}`);
+      });
+    } catch (error) { saveLogSettings(current); throw error; }
     return settings;
   });
 }
@@ -53,25 +54,23 @@ export function executeCleanup(actorId: string, token: string): LogCleanupResult
     const preview = getPreview(actorId, token);
     // A cleanup preview cannot secretly change retention settings.
     if (hash(preview.settings) !== hash(readLogSettings())) throw new Error("Apply settings before cleanup");
-    db.exec("BEGIN IMMEDIATE");
-    try {
+    const auditCount = runInTransaction(db, "log_cleanup", () => {
       db.prepare("DELETE FROM system_settings WHERE key = ?").run(`logging_preview_${token}`);
-      const auditCount = Number(db.prepare("DELETE FROM audit_logs WHERE created_at < ?").run(preview.cutoff).changes);
-      recordAuditLog({ userId: actorId, action: "logs.cleanup.executed", details: `auditCount=${auditCount}; files=${preview.files.length}` });
-      db.exec("COMMIT");
-      // Files are a separate resource. Failures are reported, never claimed atomic.
-      try { const result = removeLogFiles(preview.files); return { auditCount, ...result, partial: result.failed > 0 }; }
-      catch { return { auditCount, removed: 0, releasedBytes: 0, partial: true }; }
-    } catch (error) { if (db.isTransaction) db.exec("ROLLBACK"); throw error; }
+      const count = Number(db.prepare("DELETE FROM audit_logs WHERE created_at < ?").run(preview.cutoff).changes);
+      recordAuditLog({ userId: actorId, action: "logs.cleanup.executed", details: `auditCount=${count}; files=${preview.files.length}` });
+      return count;
+    });
+    // Files are a separate resource. Failures are reported, never claimed atomic.
+    try { const result = removeLogFiles(preview.files); return { auditCount, ...result, partial: result.failed > 0 }; }
+    catch { return { auditCount, removed: 0, releasedBytes: 0, partial: true }; }
   });
 }
 export function cleanupAuditRetention(): number {
   const days = readLogSettings().auditRetentionDays;
   if (!days) return 0;
-  db.exec("BEGIN IMMEDIATE");
-  try {
+  return runInTransaction(db, "log_retention_cleanup", () => {
     const removed = Number(db.prepare("DELETE FROM audit_logs WHERE created_at < ?").run(Date.now() - days * 86400_000).changes);
     if (removed) recordAuditLog({ userId: "system", action: "logs.cleanup.scheduled", details: `auditCount=${removed}` });
-    db.exec("COMMIT"); return removed;
-  } catch (error) { db.exec("ROLLBACK"); throw error; }
+    return removed;
+  });
 }

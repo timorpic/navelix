@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { db } from "./db.ts";
+import { runInTransaction } from "./db/transaction.ts";
 
 /**
  * 参与 revision 的表与显式列名。
@@ -88,16 +89,10 @@ export function withWorkspaceRevision<T>(
   expectedRevision: unknown,
   write: () => T,
 ): { result: T; revision: string } {
-  const nested = db.isTransaction;
-  db.exec(nested ? "SAVEPOINT workspace_write" : "BEGIN IMMEDIATE");
-  try {
+  return runInTransaction(db, "workspace_write", () => {
     guardWorkspaceRevision(userId, expectedRevision);
     const result = write();
     const revision = getWorkspaceRevision(userId);
-    db.exec(nested ? "RELEASE workspace_write" : "COMMIT");
     return { result, revision };
-  } catch (error) {
-    db.exec(nested ? "ROLLBACK TO workspace_write; RELEASE workspace_write" : "ROLLBACK");
-    throw error;
-  }
+  });
 }

@@ -2,6 +2,8 @@ import { logContext } from "./logging/context.ts";
 import { recordAuditLog } from "./audit.ts";
 import { assertAccountSeatAvailable } from "./license-seat-store.ts";
 import { db } from "./db.ts";
+import { EXPLICIT_CASCADE_TABLES as CASCADE_TABLES } from "./db/tables.ts";
+import { runInTransaction } from "./db/transaction.ts";
 
 /**
  * 管理员用户管理的领域逻辑（下沉自 src/app/api/admin/users/route.ts）。
@@ -21,21 +23,9 @@ export function adminCount(): number {
 
 /**
  * 与 users 表有 user_id 外键、但**需要显式清理**的表。
- *
- * 注：`user_category_subscriptions` 不在列表内 —— 它的 user_id / owner_id 都声明了
- * `ON DELETE CASCADE`（见 db/schema.ts），随 users 行删除自动清理。
+ * 自动级联的表（user_category_subscriptions / telegram_deliveries）由
+ * `db/tables.ts` 统一排除，避免新增表时漏清理或重复清理。
  */
-const CASCADE_TABLES = [
-  "sessions",
-  "user_categories",
-  "user_links",
-  "user_configs",
-  "user_notification_settings",
-  "projects",
-  "user_todos",
-  "notifications",
-  "api_tokens",
-] as const;
 
 /**
  * 级联删除用户及其全部关联数据（单事务，全成或全败）。
@@ -44,8 +34,7 @@ const CASCADE_TABLES = [
  * 不应随被删账号一起消失；该表的 user_id 无外键约束，保留不会破坏引用完整性。
  */
 export function deleteUserCascade(userId: string): void {
-  db.exec("BEGIN IMMEDIATE;");
-  try {
+  runInTransaction(db, "user_delete", () => {
     const target = db.prepare("SELECT role, disabled FROM users WHERE id = ?").get(userId);
     if (target?.role === "admin" && target.disabled === 0 && adminCount() <= 1) {
       throw new UserUpdateError("不能删除最后一个可用管理员");
@@ -56,15 +45,7 @@ export function deleteUserCascade(userId: string): void {
     }
     db.prepare("DELETE FROM users WHERE id = ?").run(userId);
     recordAuditLog({ userId: logContext.getStore()?.actorId ?? "system", action: "user.deleted", target: userId });
-    db.exec("COMMIT;");
-  } catch (err) {
-    try {
-      db.exec("ROLLBACK;");
-    } catch {
-      // rollback 失败时保留原始错误
-    }
-    throw err;
-  }
+  });
 }
 
 /** 管理员可修改的用户字段 */
@@ -104,8 +85,7 @@ export function updateUser(
 ): string[] {
   const changed: string[] = [];
 
-  db.exec("BEGIN IMMEDIATE;");
-  try {
+  return runInTransaction(db, "user_update", () => {
     const target = db.prepare("SELECT role, disabled FROM users WHERE id = ?").get(userId) as { role: string; disabled: number } | undefined;
     if (!target) throw new UserUpdateError("User not found");
     if (input.disabled !== undefined && typeof input.disabled !== "boolean") throw new UserUpdateError("账号停用状态必须为布尔值");
@@ -179,14 +159,6 @@ export function updateUser(
       changed.push("disabled");
     }
     if (changed.length && input.disabled === undefined) recordAuditLog({ userId: options.actorId, action: input.role ? "user.role.updated" : input.passwordHash ? "user.password.updated" : "user.updated", target: userId });
-    db.exec("COMMIT;");
     return changed;
-  } catch (err) {
-    try {
-      db.exec("ROLLBACK;");
-    } catch {
-      // rollback 失败时保留原始错误
-    }
-    throw err;
-  }
+  });
 }

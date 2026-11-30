@@ -8,6 +8,7 @@ import { getOfficialEELicenseKey, isEEAvailable } from "./ee-bridge/index.ts";
 // 此处 re-export 以保持既有导入路径（`../license.ts`）不变。
 import { OFFICIAL_PUBLIC_KEY as PUBLIC_KEY } from "./license-public-key.ts";
 import type { LicensePayload } from "./license-types.ts";
+import { runInTransaction } from "./db/transaction.ts";
 
 export { OFFICIAL_PUBLIC_KEY } from "./license-public-key.ts";
 export type { LicensePayload } from "./license-types.ts";
@@ -242,12 +243,10 @@ export function saveLicenseKey(key: string): LicenseVerificationResult {
   if (process.env.NAVELIX_LICENSE_KEY?.trim()) {
     return { valid: false, error: "当前授权由环境变量管理，请先移除 NAVELIX_LICENSE_KEY 再切换授权" };
   }
-  db.exec("SAVEPOINT license_activation");
-  try {
+  return runInTransaction(db, "license_activation", () => {
     const limit = licenseSeatLimit(res.payload!);
     const used = enabledAccountCount();
     if (used > limit) {
-      db.exec("ROLLBACK TO license_activation; RELEASE license_activation");
       return { valid: false, error: `当前已启用 ${used} 个账号，新授权最多支持 ${limit} 个。请先禁用至少 ${used - limit} 个账号，再切换授权。` };
     }
     db.prepare(`
@@ -255,12 +254,8 @@ export function saveLicenseKey(key: string): LicenseVerificationResult {
       VALUES ('license_key', ?, ?)
       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
     `).run(trimmed, Date.now());
-    db.exec("RELEASE license_activation");
     return res;
-  } catch (error) {
-    db.exec("ROLLBACK TO license_activation; RELEASE license_activation");
-    throw error;
-  }
+  });
 }
 
 /**
