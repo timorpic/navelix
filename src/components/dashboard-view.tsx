@@ -8,8 +8,8 @@ import { useWorkspaceTodos } from "@/hooks/use-workspace-todos";
 import { useNavelixData } from "@/context/navelix-context";
 import { readLinkUsage, subscribeLinkUsage } from "@/lib/client/link-usage";
 import type { LinkUsageMap } from "@/lib/link-usage";
-import type { LinkProbeInfo } from "@/hooks/use-link-status";
-import { getStatusType } from "@/hooks/use-link-status";
+import type { LinkProbeInfo } from "@/lib/link-status";
+import { getStatusType } from "@/lib/link-status";
 import FocusStatsWidget from "./focus-stats-widget";
 import {
   computeLinkAnalytics,

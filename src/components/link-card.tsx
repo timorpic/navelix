@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import Image from "next/image";
-import type { LinkStatus, LinkProbeInfo } from "@/hooks/use-link-status";
+import type { LinkStatus, LinkProbeInfo } from "@/lib/link-status";
 import type { SiteLink } from "@/types";
 import { recordLinkUsage } from "@/lib/client/link-usage";
 import { useNavelixConfig } from "@/context/navelix-context";

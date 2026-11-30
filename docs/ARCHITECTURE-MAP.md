@@ -90,12 +90,12 @@ app (页面 / Route Handler)
 | DUP-10 | 链接访问记录键与读取分散 | 4 处字面量、多个读取点 | 共享键与读写适配层 | 已收敛 |
 | DUP-11 | 用户态三份 | `admin/page` 与 `use-admin-profile-account` 各自请求 `/api/auth/me` | 后台消费 Provider | 已收敛 |
 | DUP-14 | 工作区事件名字符串散落 | 6 个组件重复字面量 | 集中事件常量 | 已收敛 |
-| DUP-12 | 卡片/表单/徽章/空态样式重复 | 后台多个卡片与表单 | 设计原语 + 变体 | 进行中（卡片、弹窗与空态已收敛；表单/徽章待处理） |
+| DUP-12 | 卡片/表单/徽章/空态样式重复 | 后台多个卡片与表单 | 设计原语 + 变体 | 已收敛 |
 | DUP-15 | 日程管理面板私有弹窗 | `schedule-admin-panel.tsx` 手写遮罩/标题/关闭 | 复用共享 `Modal` | 已收敛 |
 | DUP-16 | 后台卡片表面样式重复 7 处 | 系统与个人设置卡片 | 抽取共享 `Card` | 已收敛 |
 | DEP-01 | 会话常量放在数据库类型模块 | `auth/cookie.ts` 经 `db.ts` 打开数据库 | 移到独立会话常量模块 | 已收敛 |
 | DEP-02 | 初始 Schema 反向依赖迁移层 | `db/schema.ts` 从 `migrations/schema.ts` 取 DDL | DDL 常量下沉到 `db/` | 已收敛 |
-| DEP-03 | 后台 Hook 依赖工作区 Hook | `use-admin-links`、`admin-links-table-card` | 纯类型/状态判断下沉 `lib/` | 待处理 |
+| DEP-03 | 后台 Hook 依赖工作区 Hook | `use-admin-links`、`admin-links-table-card` | 纯类型/状态判断下沉 `lib/` | 已收敛（轮询 Hook 作为共享 UI 能力保留） |
 | BUG-01 | `keepCopies` 配置无消费者 | `storage-provider`、`admin-pro`、`admin/storage` | 产品决策待确认 | 待确认 |
 | BUG-02 | 恢复后重复迁移 | `admin/backup` 在快照已迁移后再次 `runMigrations` | 删除冗余调用 | 已收敛 |
 | BUG-03 | 后台 Telegram 路由日志归属错标 | `admin/telegram` 重导出用户路由 | 提取共享处理器并分别包裹 | 已收敛 |
@@ -158,4 +158,5 @@ app (页面 / Route Handler)
 | 复审 | `16751a0` | 修复资料表单逐字段同步、AI 优先级/空色值、批量链接事件与弹窗遮罩策略 |
 | 8 | `b484b9d` | API 请求体统一经 `readJsonBody`，按路由设置大小上限并加约束 |
 | 9 | `b97c714` | 动态错误显式 `code`，favicon 缺失改 404，`ok`/`success` 记为文档契约 |
-| 10 | 待填 | 统一事务入口；用户表清单集中并由恢复/级联删除共用 |
+| 10 | `5bef00a` | 统一事务入口；用户表清单集中并由恢复/级联删除共用 |
+| 11 | 待填 | 抽取 `Field` / `Badge`；链接探针纯类型与判定下沉 `lib` |

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { LinkStatus, LinkProbeInfo } from "@/hooks/use-link-status";
+import type { LinkStatus, LinkProbeInfo } from "@/lib/link-status";
 import type { SiteLink } from "@/types";
 import LinkCard from "./link-card";
 

@@ -9,6 +9,7 @@ import { useNavelixData } from "@/context/navelix-context";
 import { toLocalDateStr } from "@/lib/date-utils";
 import ConfirmDialog from "./confirm-dialog";
 import Modal from "./modal";
+import Field, { FIELD_INPUT_CLASS } from "./field";
 
 export default function ScheduleAdminPanel() {
   const tx = useTranslations();
@@ -199,7 +200,7 @@ export default function ScheduleAdminPanel() {
           aria-label={tx("filter_schedules_by_priority_eaac7b54")}
           value={priorityFilter}
           onChange={(e) => setPriorityFilter(e.target.value)}
-          className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-900 border border-gray-200/80 dark:border-slate-700 rounded-xl text-xs text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#00C776]/40 cursor-pointer"
+          className={`${FIELD_INPUT_CLASS} cursor-pointer`}
         >
           <option value="all">{tx("all_priorities_73385818")}</option>
           <option value="high">{tx("high_priority_b755604e")}</option>
@@ -214,7 +215,7 @@ export default function ScheduleAdminPanel() {
           aria-label={tx("filter_schedules_by_status_3806369f")}
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-900 border border-gray-200/80 dark:border-slate-700 rounded-xl text-xs text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#00C776]/40 cursor-pointer"
+          className={`${FIELD_INPUT_CLASS} cursor-pointer`}
         >
           <option value="all">{tx("all_statuses_cacda875")}{schedules.length})</option>
           <option value="pending">{tx("in_progress_ad8d3439")}{pendingCount})</option>
@@ -353,12 +354,7 @@ export default function ScheduleAdminPanel() {
       >
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Title */}
-              <div>
-                <label
-                  htmlFor="schedule-panel-form-title"
-                  className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1"
-                >
-                  {tx("schedule_title_1e5349b0")}</label>
+              <Field htmlFor="schedule-panel-form-title" label={tx("schedule_title_1e5349b0")}>
                 <input
                   id="schedule-panel-form-title"
                   name="formTitle"
@@ -367,34 +363,24 @@ export default function ScheduleAdminPanel() {
                   value={formTitle}
                   onChange={(e) => setFormTitle(e.target.value)}
                   placeholder={tx("e_g_prepare_the_q3_requirements_review_5462992d")}
-                  className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-900 border border-gray-200/80 dark:border-slate-700 rounded-xl text-xs text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#00C776]/40"
+                  className={FIELD_INPUT_CLASS}
                 />
-              </div>
+              </Field>
 
               {/* Due Date & Priority Grid */}
               <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="schedule-panel-form-due-date"
-                    className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1"
-                  >
-                    {tx("planned_date_01124721")}</label>
+                <Field htmlFor="schedule-panel-form-due-date" label={tx("planned_date_01124721")}>
                   <input
                     id="schedule-panel-form-due-date"
                     name="formDueDate"
                     type="date"
                     value={formDueDate}
                     onChange={(e) => setFormDueDate(e.target.value)}
-                    className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-900 border border-gray-200/80 dark:border-slate-700 rounded-xl text-xs text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#00C776]/40 cursor-pointer"
+                    className={`${FIELD_INPUT_CLASS} cursor-pointer`}
                   />
-                </div>
+                </Field>
 
-                <div>
-                  <label
-                    htmlFor="schedule-panel-form-priority"
-                    className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1"
-                  >
-                    {tx("priority_565d6460")}</label>
+                <Field htmlFor="schedule-panel-form-priority" label={tx("priority_565d6460")}>
                   <select
                     id="schedule-panel-form-priority"
                     name="formPriority"
@@ -402,28 +388,23 @@ export default function ScheduleAdminPanel() {
                     onChange={(e) =>
                       setFormPriority(e.target.value as "high" | "medium" | "low")
                     }
-                    className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-900 border border-gray-200/80 dark:border-slate-700 rounded-xl text-xs text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#00C776]/40 cursor-pointer"
+                    className={`${FIELD_INPUT_CLASS} cursor-pointer`}
                   >
                     <option value="high">{tx("high_priority_b755604e")}</option>
                     <option value="medium">{tx("medium_priority_8642409d")}</option>
                     <option value="low">{tx("low_priority_9add2809")}</option>
                   </select>
-                </div>
+                </Field>
               </div>
 
               {/* Associated Project */}
-              <div>
-                <label
-                  htmlFor="schedule-panel-form-project-id"
-                  className="block text-xs font-bold text-gray-700 dark:text-slate-300 mb-1"
-                >
-                  {tx("project_optional_4c4eb08b")}</label>
+              <Field htmlFor="schedule-panel-form-project-id" label={tx("project_optional_4c4eb08b")}>
                 <select
                   id="schedule-panel-form-project-id"
                   name="formProjectId"
                   value={formProjectId}
                   onChange={(e) => setFormProjectId(e.target.value)}
-                  className="w-full px-3 py-2 bg-gray-50 dark:bg-slate-900 border border-gray-200/80 dark:border-slate-700 rounded-xl text-xs text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#00C776]/40 cursor-pointer"
+                  className={`${FIELD_INPUT_CLASS} cursor-pointer`}
                 >
                   <option value="">{tx("independent_entry_no_project_40693cca")}</option>
                   {projects.map((p) => (
@@ -432,7 +413,7 @@ export default function ScheduleAdminPanel() {
                     </option>
                   ))}
                 </select>
-              </div>
+              </Field>
 
               {formNotice && (
                 <div className="text-xs text-rose-500 font-semibold">{formNotice}</div>

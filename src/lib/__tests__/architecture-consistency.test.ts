@@ -44,6 +44,7 @@ describe("shared contracts have a single definition", () => {
     ["LINK_USAGE_KEY", /export\s+const\s+LINK_USAGE_KEY\b/, "lib/link-usage.ts"],
     ["FOCUS_TRACKER_KEY", /export\s+const\s+FOCUS_TRACKER_KEY\b/, "lib/focus-stats.ts"],
     ["WORKSPACE_UPDATED_EVENT", /export\s+const\s+WORKSPACE_UPDATED_EVENT\b/, "lib/client/events.ts"],
+    ["getStatusType", /export\s+function\s+getStatusType\b/, "lib/link-status.ts"],
   ];
 
   for (const [name, pattern, owner] of definitions) {
@@ -90,6 +91,12 @@ describe("shared UI surfaces stay in one place", () => {
     const surface = "bg-white dark:bg-slate-800/90 rounded-2xl p-6 border border-gray-100 dark:border-slate-700 shadow-2xs space-y-4 transition-colors";
     const hits = files.filter(file => read(file).includes(surface)).map(relative);
     assert.deepEqual(hits, ["components/card.tsx"]);
+  });
+
+  it("keeps the shared field input surface in components/field.tsx", () => {
+    const surface = "w-full px-3 py-2 bg-gray-50 dark:bg-slate-900 border border-gray-200/80 dark:border-slate-700 rounded-xl text-xs text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#00C776]/40";
+    const hits = files.filter(file => read(file).includes(surface)).map(relative);
+    assert.deepEqual(hits, ["components/field.tsx"]);
   });
 });
 

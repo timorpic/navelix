@@ -2,20 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SiteLink } from "@/types";
+import type { LinkProbeInfo } from "@/lib/link-status";
 
-export type LinkStatus = "online" | "slow" | "offline" | "checking" | "unknown";
-
-export interface LinkProbeInfo {
-  status: LinkStatus;
-  latencyMs?: number;
-  statusCode?: number;
-}
-
-export function getStatusType(s?: LinkStatus | LinkProbeInfo): LinkStatus {
-  if (!s) return "unknown";
-  if (typeof s === "string") return s;
-  return s.status || "unknown";
-}
+export type { LinkProbeInfo, LinkStatus } from "@/lib/link-status";
+export { getStatusType } from "@/lib/link-status";
 
 // 通过服务端代理检测连通性与网络延迟，避免浏览器跨域请求触发 CORB 拦截
 async function checkLinks(
