@@ -1,5 +1,6 @@
 import { USER_CONFIG_MAPPED_COLUMNS, isGlobalScoped } from "./user-config-columns.ts";
 import { LINK_USAGE_KEY } from "./link-usage.ts";
+import { stripConfigSecrets } from "./config-secrets.ts";
 import { FOCUS_TRACKER_KEY } from "./focus-stats.ts";
 import type { Category, SiteLink, SystemConfig } from "@/types";
 
@@ -126,20 +127,7 @@ export interface FullExportPayload {
   localStorageData: LocalBackupState;
 }
 
-/**
- * 复制配置并剔除两个明文密钥字段。
- * 导出与导入共用同一份剔除规则（导入方自带密钥不应覆盖当前配置）。
- */
-export function stripConfigSecrets<T>(config: T): T {
-  const safe = { ...(config as Record<string, unknown>) };
-  delete safe.aiApiKey;
-  delete safe.weatherApiKey;
-  delete safe.ai_api_key;
-  delete safe.weather_api_key;
-  delete safe.botToken;
-  delete safe.telegram_bot_token;
-  return safe as T;
-}
+export { stripConfigSecrets } from "./config-secrets.ts";
 
 /** Personal JSON backups never include site settings, derived secret flags or notification credentials. */
 export function personalBackupConfig(input: unknown): Partial<SystemConfig> {
