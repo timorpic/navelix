@@ -85,6 +85,14 @@ describe("environment flags are parsed in one place", () => {
   });
 });
 
+describe("shared UI surfaces stay in one place", () => {
+  it("keeps the base card surface in components/card.tsx", () => {
+    const surface = "bg-white dark:bg-slate-800/90 rounded-2xl p-6 border border-gray-100 dark:border-slate-700 shadow-2xs space-y-4 transition-colors";
+    const hits = files.filter(file => read(file).includes(surface)).map(relative);
+    assert.deepEqual(hits, ["components/card.tsx"]);
+  });
+});
+
 describe("API and client data access stay behind shared entry points", () => {
   const logRoutes = new Set([
     "app/api/admin/logs/cleanup-preview/route.ts",
