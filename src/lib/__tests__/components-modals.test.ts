@@ -17,9 +17,11 @@ let ScheduleEditModal: never;
 let ActivityDetailModal: never;
 let ActivityIcon: never;
 let ProjectGanttView: never;
+let Modal: never;
 
 before(async () => {
   await setupDom();
+  Modal = (await loadTsx("src/components/modal.tsx")).default as never;
   IcalExportModal = (await loadTsx("src/components/ical-export-modal.tsx")).default as never;
   AiScheduleModal = (await loadTsx("src/components/ai-schedule-modal.tsx")).default as never;
   ScheduleEditModal = (await loadTsx("src/components/schedule-edit-modal.tsx")).default as never;
@@ -29,6 +31,24 @@ before(async () => {
 });
 after(() => teardownDom());
 beforeEach(() => cleanup());
+
+describe("Modal", () => {
+  it("closes on backdrop click by default", () => {
+    let closed = 0;
+    const r = render(Modal, { open: true, title: "T", onClose: () => closed++, children: "body" });
+    click(query("div.fixed.inset-0")!);
+    assert.equal(closed, 1);
+    r.unmount();
+  });
+
+  it("keeps a form open when backdrop closing is disabled", () => {
+    let closed = 0;
+    const r = render(Modal, { open: true, title: "T", onClose: () => closed++, closeOnBackdrop: false, children: "body" });
+    click(query("div.fixed.inset-0")!);
+    assert.equal(closed, 0);
+    r.unmount();
+  });
+});
 
 describe("IcalExportModal", () => {
   it("open 为 false 时不渲染", () => {

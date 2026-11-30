@@ -17,9 +17,11 @@ interface ModalProps {
   elevated?: boolean;
   /** Enable keyboard focus management for dialogs whose callers support it. */
   manageFocus?: boolean;
+  /** 点击遮罩是否关闭。表单类弹窗可关闭此项，避免误点丢失输入。 */
+  closeOnBackdrop?: boolean;
 }
 
-export default function Modal({ open, title, onClose, children, elevated = false, manageFocus = false }: ModalProps) {
+export default function Modal({ open, title, onClose, children, elevated = false, manageFocus = false, closeOnBackdrop = true }: ModalProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -33,7 +35,7 @@ export default function Modal({ open, title, onClose, children, elevated = false
   return (
     <div
       className={`fixed inset-0 ${elevated ? "z-[60]" : "z-50"} flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm animate-fadeIn`}
-      onClick={onClose}
+      onClick={closeOnBackdrop ? onClose : undefined}
     >
       <div
         ref={panelRef}

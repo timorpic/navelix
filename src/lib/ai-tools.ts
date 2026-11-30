@@ -50,11 +50,15 @@ function bool(v: unknown): boolean {
   return v === true || v === 1 || v === "1" || v === "true";
 }
 
+function normalizePriority(v: unknown): "high" | "medium" | "low" {
+  return v === "high" || v === "low" ? v : "medium";
+}
+
 function runCreateTodo(userId: string, args: Record<string, unknown>): AiToolExecResult {
   const title = str(args.title);
   if (!title) return { ok: false, error: "待办标题不能为空" };
 
-  const priority = args.priority === "high" || args.priority === "low" ? args.priority : "medium";
+  const priority = normalizePriority(args.priority);
   const dueDate = str(args.dueDate).slice(0, 10);
   createTodo(userId, { title, priority, dueDate, projectId: str(args.projectId) });
 
@@ -83,7 +87,7 @@ function runUpdateTodo(userId: string, args: Record<string, unknown>): AiToolExe
     if (!t) return { ok: false, error: "待办标题不能为空" };
     patch.title = t;
   }
-  if (args.priority !== undefined) patch.priority = args.priority;
+  if (args.priority !== undefined) patch.priority = normalizePriority(args.priority);
   if (args.dueDate !== undefined) patch.dueDate = str(args.dueDate).slice(0, 10);
   if (args.done !== undefined) patch.done = bool(args.done);
   if (args.projectId !== undefined) patch.projectId = str(args.projectId);

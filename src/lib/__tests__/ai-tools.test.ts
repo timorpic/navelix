@@ -58,13 +58,14 @@ describe("AI tool write paths", () => {
     executeAiTool(uid, { tool: "create_todo", args: { title: "T" } });
     const todoId = (db.prepare("SELECT id FROM user_todos WHERE user_id = ?").get(uid) as { id: string }).id;
 
-    assert.equal(executeAiTool(uid, { tool: "update_todo", args: { id: todoId, done: true, title: "T2" } }).ok, true);
-    assert.equal(executeAiTool(uid, { tool: "update_project", args: { id: projectId, name: "P2" } }).ok, true);
+    assert.equal(executeAiTool(uid, { tool: "update_todo", args: { id: todoId, done: true, title: "T2", priority: "urgent" } }).ok, true);
+    assert.equal(executeAiTool(uid, { tool: "update_project", args: { id: projectId, name: "P2", color: "" } }).ok, true);
 
-    const todo = db.prepare("SELECT title, done FROM user_todos WHERE id = ?").get(todoId) as { title: string; done: number };
-    assert.deepEqual({ ...todo }, { title: "T2", done: 1 });
-    const project = db.prepare("SELECT name FROM projects WHERE id = ?").get(projectId) as { name: string };
+    const todo = db.prepare("SELECT title, done, priority FROM user_todos WHERE id = ?").get(todoId) as { title: string; done: number; priority: string };
+    assert.deepEqual({ ...todo }, { title: "T2", done: 1, priority: "medium" });
+    const project = db.prepare("SELECT name, status_color FROM projects WHERE id = ?").get(projectId) as { name: string; status_color: string };
     assert.equal(project.name, "P2");
+    assert.equal(project.status_color, "");
   });
 
   it("does not modify another user's entities", () => {

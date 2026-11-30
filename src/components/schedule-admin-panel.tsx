@@ -349,6 +349,7 @@ export default function ScheduleAdminPanel() {
         title={`📅 ${editingSchedule ? tx("edit_schedule_a564a40b") : tx("new_calendar_entry_dbfa0a33")}`}
         onClose={() => setShowModal(false)}
         manageFocus
+        closeOnBackdrop={false}
       >
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Title */}

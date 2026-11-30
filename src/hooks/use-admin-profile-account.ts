@@ -2,7 +2,7 @@
 
 import { useText } from "@/hooks/use-text";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavelixData } from "@/context/navelix-context";
 import {
   parseProfileSaveResult,
@@ -82,6 +82,18 @@ export function useAdminProfileAccount({
   const tx = useTranslations();
   const text = useText();
   const { user, refreshData } = useNavelixData();
+  const userId = user?.id;
+  const profileInputs = useMemo<ProfileFormInputs | null>(
+    () => userId
+      ? profileInputsFrom({
+          username: user?.username,
+          displayName: user?.displayName,
+          email: user?.email,
+          bio: user?.bio,
+        })
+      : null,
+    [userId, user?.username, user?.displayName, user?.email, user?.bio],
+  );
   const currentUser = useMemo<ProfileUser | null>(
     () => user
       ? {
@@ -101,6 +113,7 @@ export function useAdminProfileAccount({
   const [profileEmailInput, setProfileEmailInput] = useState("");
   const [profileBioInput, setProfileBioInput] = useState("");
   const [profilePasswordNotice, setProfilePasswordNotice] = useState("");
+  const lastSyncedProfile = useRef<ProfileFormInputs | null>(null);
 
   // ── Avatar ──
   const [avatarDraft, setAvatarDraft] = useState("");
@@ -323,16 +336,19 @@ export function useAdminProfileAccount({
     [avatarDraft, notify, flash, refreshData, tx],
   );
 
-  // Sync form inputs from the Provider's user, which is also refreshed after saves.
+  // Sync each field only when its server value changes. Saving one field must
+  // not overwrite another field the user is still editing, and unrelated
+  // provider refreshes must not reset the form at all.
   useEffect(() => {
-    if (!user) return;
+    if (!profileInputs) return;
+    const previous = lastSyncedProfile.current;
+    lastSyncedProfile.current = profileInputs;
     queueMicrotask(() => {
-      const inputs: ProfileFormInputs = profileInputsFrom(user);
-      setProfileDisplayNameInput(inputs.displayName);
-      setProfileEmailInput(inputs.email);
-      setProfileBioInput(inputs.bio);
+      if (!previous || previous.displayName !== profileInputs.displayName) setProfileDisplayNameInput(profileInputs.displayName);
+      if (!previous || previous.email !== profileInputs.email) setProfileEmailInput(profileInputs.email);
+      if (!previous || previous.bio !== profileInputs.bio) setProfileBioInput(profileInputs.bio);
     });
-  }, [user]);
+  }, [profileInputs]);
 
   useEffect(() => {
     queueMicrotask(() => {

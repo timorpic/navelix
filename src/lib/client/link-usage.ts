@@ -35,6 +35,14 @@ export function removeLinkUsage(linkId: string): void {
   writeLinkUsage(removeLinkUsageEntry(readLinkUsage(), linkId));
 }
 
+/** 批量移除，只写入并派发一次变更事件。 */
+export function removeLinkUsageMany(linkIds: readonly string[]): void {
+  if (linkIds.length === 0) return;
+  const usage = readLinkUsage();
+  for (const id of linkIds) delete usage[id];
+  writeLinkUsage(usage);
+}
+
 export function clearLinkUsage(): void {
   localStorage.removeItem(LINK_USAGE_KEY);
   window.dispatchEvent(new Event(LINK_USAGE_EVENT));

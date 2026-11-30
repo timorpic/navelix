@@ -537,7 +537,7 @@ export function updateProject(projectId: string, userId: string, input: ProjectP
   }
   if (input.color !== undefined || input.statusColor !== undefined) {
     fields.push("status_color = ?");
-    vals.push(String(input.color || input.statusColor).trim());
+    vals.push(String(input.color || input.statusColor || "").trim());
   }
   if (input.url !== undefined) {
     fields.push("url = ?");

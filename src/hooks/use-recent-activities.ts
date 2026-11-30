@@ -22,6 +22,7 @@ import {
   clearLinkUsage,
   readLinkUsage,
   removeLinkUsage,
+  removeLinkUsageMany,
   subscribeLinkUsage,
 } from "@/lib/client/link-usage";
 import { listNotifications } from "@/lib/client/notifications";
@@ -323,16 +324,15 @@ export function useRecentActivities(links: SiteLink[]): UseRecentActivitiesResul
     setBatchDeleting(true);
     try {
       const selectedItems = items.filter((i) => selectedIds.has(i.id));
+      const linkIds: string[] = [];
       for (const item of selectedItems) {
-        if (item.source === "link") {
-          try {
-            removeLinkUsage(item.rawId);
-          } catch {
-            // ignore
-          }
-        } else {
-          await deleteNotificationRecords(item.rawId);
-        }
+        if (item.source === "link") linkIds.push(item.rawId);
+        else await deleteNotificationRecords(item.rawId);
+      }
+      try {
+        removeLinkUsageMany(linkIds);
+      } catch {
+        // ignore
       }
       setSelectedIds(new Set());
       await loadActivities();

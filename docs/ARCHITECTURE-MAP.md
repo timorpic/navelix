@@ -67,7 +67,8 @@ app (页面 / Route Handler)
 - 探针类只读诊断（`/api/healthz`、`/api/admin/health`）允许在路由内直接执行 PRAGMA 与事务探测。
 - 当前仍直接导入 `db` 的路由中，以下含业务写入或多表事务，属于待下沉项：
   `auth/register`、`auth/login`、`admin/users`（创建账号）、`user/data`（快照写入）、
-  `categories/team`、`admin/settings`、`admin/cache-purge`、`todos/[id]`（直接删除）。
+  `categories/team`、`admin/settings`、`admin/cache-purge`。
+- 待办删除路由已复用 `deleteTodo`，AI 工具已复用 `todos-projects` 领域入口。
 - 其余路由仅做单表只读查询，保留在路由内，避免为转发而新增浅模块。
 
 ## 5. 重复实现与偏差台账
@@ -106,19 +107,10 @@ app (页面 / Route Handler)
 | TX-01 | 事务封装不统一 | `BEGIN IMMEDIATE`、`SAVEPOINT` 各自实现 | 单一事务助手 | 待处理 |
 | TX-02 | 恢复表与级联删除表各维护一份 | `db-restore.ts`、`admin-users.ts` | 共享表清单 | 待处理 |
 
-## 6. 治理批次
+## 6. 治理原则
 
-| 批次 | 范围 | 验收 |
-| --- | --- | --- |
-| 0 | 架构地图、ADR、任务池 | 文档与基线记录入库 |
-| 1 | 共享类型、环境开关、底层常量依赖方向 | 类型、lint、单测；新增一致性检查 |
-| 2 | 许可特性键、配置默认值、专注计时等确定性缺陷 | 相关单测；行为可回归 |
-| 3 | 客户端通知、链接使用、待办写入与事件契约 | 组件/单测；必要时 E2E |
-| 4 | UI 原语与可访问性 | 组件测试与 E2E |
-| 5 | API 路由薄层化与请求体契约 | API 测试、构建 |
-| 6 | 防回归约束扩展 | 新增检查在旧实现上失败、新实现上通过 |
-
-批次执行遵循：先建行为基线 → 迁移调用方 → 删除被替代实现 → 独立复审 → 验证 → 加约束。
+每批遵循：先建行为基线 → 迁移调用方 → 删除被替代实现 → 独立复审 → 验证 → 加约束。
+实际批次范围与提交见第 10 节；未完成项见第 5 节与第 9 节。
 
 ## 7. 基线与验证
 
@@ -142,6 +134,10 @@ app (页面 / Route Handler)
   也不联动项目时间戳；迁移前需确认快照覆盖语义。
 - 事务封装仍有 `BEGIN IMMEDIATE` 与 `SAVEPOINT` 多套实现，统一为单一助手属于跨领域改动。
 - UI 仅抽取了 `Card`、`Modal` 与空态；表单字段与徽章原语尚未收敛。
+- 历史 `user_configs` 行若由 v14 的默认插入创建，可能保留旧默认值
+  （`theme='light'`、`link_status_enabled=1`）；无法区分用户主动选择，未做回填。
+- 链接探针特性键统一为 `link_status_monitor`。仓库内无 `link_latency_probe` 的签发或
+  文档证据；若外部曾按旧键签发授权，需要重签。
 - `keepCopies` 云备份保留配额没有消费者，语义需产品确认。
 - `logger.ts` 仍作为备份与历史迁移的兼容垫片；`secret-recovery.ts` 由离线恢复脚本使用，
   不属于死代码。
