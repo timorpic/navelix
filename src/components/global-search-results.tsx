@@ -9,6 +9,7 @@ import type { NotificationItem } from "@/lib/client/notifications";
 import { formatRelativeTime } from "@/lib/client/notifications";
 import { toLocalDateStr } from "@/lib/date-utils";
 import { highlightTerms, parseSearchQuery, rankSearchItems } from "@/lib/search";
+import { LINK_USAGE_KEY, type LinkUsageMap } from "@/lib/link-usage";
 
 interface GlobalSearchResultsProps {
   query: string;
@@ -22,19 +23,19 @@ const MAX_PER_SECTION = 8;
  * 使用频次加成：最近经常打开的书签排在同分结果前面。
  * 分数上限 20，低于「标题 vs 描述」的字段差（100 vs 40），不会让权重倒挂。
  */
-function usageBonus(linkId: string, usage: Record<string, { count: number; lastUsed: number }>): number {
+function usageBonus(linkId: string, usage: LinkUsageMap): number {
   const entry = usage[linkId];
   if (!entry) return 0;
   const recency = entry.lastUsed > 0 && Date.now() - entry.lastUsed < 7 * 24 * 60 * 60 * 1000 ? 8 : 0;
   return Math.min(12, Math.log2(1 + entry.count) * 4) + recency;
 }
 
-function readLinkUsage(): Record<string, { count: number; lastUsed: number }> {
+function readLinkUsage(): LinkUsageMap {
   if (typeof window === "undefined") return {};
   try {
-    const raw = localStorage.getItem("navelix.link.usage");
+    const raw = localStorage.getItem(LINK_USAGE_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : null;
-    return parsed && typeof parsed === "object" ? parsed as Record<string, { count: number; lastUsed: number }> : {};
+    return parsed && typeof parsed === "object" ? parsed as LinkUsageMap : {};
   } catch { return {}; }
 }
 

@@ -7,6 +7,7 @@
  * `@/hooks/use-admin-license` 与 `@/hooks/use-admin-cloud-storage`。
  */
 
+import type { LicensePayload } from "./license-types.ts";
 import type {
   CloudStorageConfig,
   RemoteBackupItem,
@@ -16,17 +17,6 @@ import type {
 // ═══════════════════════════════════════════════════════════════
 // License 商业授权
 // ═══════════════════════════════════════════════════════════════
-
-export interface LicensePayload {
-  licenseId: string;
-  customer: string;
-  email: string;
-  plan: string;
-  features: string[];
-  expiresAt: number;
-  maxSeats?: number;
-  fingerprint?: string;
-}
 
 export interface LicenseStatus {
   seats?: { used: number; limit: number };

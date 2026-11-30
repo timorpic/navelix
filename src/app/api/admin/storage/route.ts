@@ -7,6 +7,7 @@ import path from "node:path";
 import fs from "node:fs";
 import { requireAdmin } from "@/lib/auth";
 import { canAccessFeature } from "@/lib/license";
+import { LICENSE_FEATURES } from "@/lib/license-types";
 import { isEEAvailable, CE_PRO_MESSAGE } from "@/lib/ee-bridge";
 import { resolveDataDir } from "@/lib/data-dir";
 import {
@@ -28,7 +29,7 @@ async function GETHandler() {
     return localizedJson({ error: "需要管理员权限" }, { status: 403 });
   }
 
-  const isPro = isEEAvailable() && canAccessFeature("s3_backup");
+  const isPro = isEEAvailable() && canAccessFeature(LICENSE_FEATURES.s3Backup);
   const cfg = getCloudStorageConfig();
 
   // 敏感字段掩码脱敏
@@ -54,7 +55,7 @@ async function POSTHandler(req: NextRequest) {
     return localizedJson({ error: CE_PRO_MESSAGE }, { status: 403 });
   }
 
-  if (!canAccessFeature("s3_backup")) {
+  if (!canAccessFeature(LICENSE_FEATURES.s3Backup)) {
     return localizedJson({ error: "异地云备份与还原为 Navelix Pro 专享功能，请先激活商业许可证" }, { status: 403 });
   }
 
@@ -117,7 +118,7 @@ async function PUTHandler(req: NextRequest) {
     return localizedJson({ error: CE_PRO_MESSAGE }, { status: 403 });
   }
 
-  if (!canAccessFeature("s3_backup")) {
+  if (!canAccessFeature(LICENSE_FEATURES.s3Backup)) {
     return localizedJson({ error: "异地云备份与还原为 Navelix Pro 专享功能，请先激活商业许可证" }, { status: 403 });
   }
 

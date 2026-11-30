@@ -1,6 +1,7 @@
 import { writeLog } from "@/lib/logging/events";
 import { NextResponse, type NextRequest } from "next/server";
 import { checkCSRF } from "@/lib/csrf";
+import { secureCookiesEnabled } from "@/lib/env";
 
 /**
  * 向 NextResponse 注入安全响应头。
@@ -21,7 +22,7 @@ function applySecurityHeaders(res: NextResponse): NextResponse {
   );
   // 在 HTTPS 环境下设置 HSTS
   // 注意：HTTP 部署时浏览器会忽略此头，安全
-  if (process.env.NAVELIX_COOKIE_SECURE === "true") {
+  if (secureCookiesEnabled()) {
     res.headers.set(
       "Strict-Transport-Security",
       "max-age=15552000; includeSubDomains",

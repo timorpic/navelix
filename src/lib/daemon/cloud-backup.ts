@@ -1,6 +1,7 @@
 import { writeLog } from "../logging/events.ts";
 import { sendTelegramNotification } from "../telegram.ts";
 import { cloudBackupDestination, CLOUD_BACKUP_STATE_KEY, isCloudBackupDue } from "../cloud-backup-state.ts";
+import { LICENSE_FEATURES } from "../license-types.ts";
 
 let running = false;
 
@@ -16,7 +17,7 @@ export async function runCloudBackupSchedule(): Promise<void> {
   try {
     const { isEEAvailable } = await import("../ee-bridge/index.ts");
     const { canAccessFeature } = await import("../license.ts");
-    if (!isEEAvailable() || !canAccessFeature("s3_backup")) return;
+    if (!isEEAvailable() || !canAccessFeature(LICENSE_FEATURES.s3Backup)) return;
 
     const { getCloudStorageConfig, uploadBackupToStorage } = await import(
       "../storage-provider.ts"

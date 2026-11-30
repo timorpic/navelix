@@ -13,6 +13,7 @@ import {
   coerceUserConfigValues,
   defaultUserConfig,
   mapUserConfigRow,
+  type ConfigInput,
 } from "./user-config-columns.ts";
 import {
   diffConfigChanges,
@@ -428,9 +429,6 @@ export function saveUserTodos(userId: string, items: TodoInput[]): void {
     db.prepare("DELETE FROM user_todos WHERE user_id = ?").run(userId);
   }
 }
-
-/** 配置输入（宽松对象，运行期逐字段校验；密钥字段留空 = 保持不变） */
-export type ConfigInput = Record<string, unknown>;
 
 /**
  * 保存配置：按 scope 拆分写入。

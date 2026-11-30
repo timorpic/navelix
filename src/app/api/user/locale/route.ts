@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { saveUserConfigs } from "@/lib/user-data";
 import { isLocale, LOCALE_COOKIE } from "@/lib/i18n";
+import { secureCookiesEnabled } from "@/lib/env";
 
 /** Also supports anonymous viewers; the API proxy enforces CSRF for both. */
 async function POSTHandler(request: NextRequest) {
@@ -14,7 +15,7 @@ async function POSTHandler(request: NextRequest) {
   const user = await getSessionUser();
   if (user) saveUserConfigs(user.id, { language });
   const response = NextResponse.json({ language });
-  response.cookies.set(LOCALE_COOKIE, language, { path: "/", maxAge: 31536000, sameSite: "lax", httpOnly: true, secure: process.env.NAVELIX_COOKIE_SECURE === "true" });
+  response.cookies.set(LOCALE_COOKIE, language, { path: "/", maxAge: 31536000, sameSite: "lax", httpOnly: true, secure: secureCookiesEnabled() });
   return response;
 }
 

@@ -1,4 +1,5 @@
 import type { SiteLink } from "@/types";
+import type { LinkUsageMap } from "./link-usage.ts";
 
 /**
  * 「消息通知与活动动态」卡片的数据装配、来源识别与筛选分页（纯函数）。
@@ -40,9 +41,6 @@ export interface NotificationLike {
   source?: string;
   createdAt: number;
 }
-
-/** localStorage `navelix.link.usage` 的结构：链接 id -> 点击次数与最近点击时间 */
-export type LinkUsageMap = Record<string, { count: number; lastUsed: number }>;
 
 export interface ActivitySourceTab {
   id: ActivitySource;

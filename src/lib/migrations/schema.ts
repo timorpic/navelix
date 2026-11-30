@@ -3,6 +3,11 @@ import { USER_NOTIFICATION_SETTINGS_SQL, TELEGRAM_DELIVERIES_SQL } from "../noti
 import type { DatabaseSync } from "node:sqlite";
 import { dropColumn, ensureColumn } from "./shared.ts";
 import { ensureUserConfigColumns } from "../user-config-columns.ts";
+import {
+  API_TOKENS_TABLE_SQL,
+  CATEGORY_SUBSCRIPTIONS_TABLE_SQL,
+  WORKSPACE_INDEXES_SQL,
+} from "../db/ddl.ts";
 
 /**
  * Schema reconciliation (idempotent, always-run):
@@ -13,51 +18,7 @@ import { ensureUserConfigColumns } from "../user-config-columns.ts";
  * （内容逐字相同，靠人工同步），现统一为下面的常量，两处共用。
  */
 
-/**
- * 这两张表建库时由 db/schema.ts 创建，但历史版本升级路径也要补建，
- * 因此 DDL 抽为常量供两处共用 —— 与 user-config-columns.ts 的
- * `createUserConfigsTableSql()` 同一思路。
- */
-export const API_TOKENS_TABLE_SQL = `CREATE TABLE IF NOT EXISTS api_tokens (
-      id TEXT PRIMARY KEY,
-      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      name TEXT NOT NULL,
-      token_hash TEXT NOT NULL,
-      token_prefix TEXT NOT NULL,
-      created_at INTEGER NOT NULL,
-      last_used_at INTEGER
-    );`;
-
-export const CATEGORY_SUBSCRIPTIONS_TABLE_SQL = `CREATE TABLE IF NOT EXISTS user_category_subscriptions (
-      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      category_id TEXT NOT NULL,
-      owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      created_at INTEGER NOT NULL,
-      PRIMARY KEY (user_id, category_id, owner_id)
-    );`;
-
-/**
- * 工作区高频查询的索引（两处 schema 共用同一常量）。
- *
- * projects / user_todos / user_links / user_categories 的主键是复合 `(id, user_id)`，
- * 前缀为 id —— 所有 `WHERE user_id = ?` 的查询都无法走主键。这些索引服务：
- * 项目列表与 revision 快照、首页统计与 AI 每日计划、里程碑同步、分类页与级联删除。
- */
-export const WORKSPACE_INDEXES_SQL = `
-    CREATE INDEX IF NOT EXISTS idx_projects_user_sort
-      ON projects(user_id, sort_order);
-
-    CREATE INDEX IF NOT EXISTS idx_user_todos_user_done_created
-      ON user_todos(user_id, done, created_at);
-
-    CREATE INDEX IF NOT EXISTS idx_user_todos_user_project
-      ON user_todos(user_id, project_id);
-
-    CREATE INDEX IF NOT EXISTS idx_user_links_user_category
-      ON user_links(user_id, category);
-
-    CREATE INDEX IF NOT EXISTS idx_user_categories_user
-      ON user_categories(user_id);`;
+// 共用 DDL 常量位于 ../db/ddl.ts；初始建表与升级补齐各自引用同一份定义。
 
 export function ensureSchema(db: DatabaseSync): void {
   db.exec(USER_NOTIFICATION_SETTINGS_SQL);

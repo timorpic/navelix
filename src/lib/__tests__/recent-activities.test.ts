@@ -16,8 +16,8 @@ import {
   resolveActivitySource,
   type ActivityItem,
   type ActivitySource,
-  type LinkUsageMap,
 } from "../recent-activities.ts";
+import type { LinkUsageMap } from "../link-usage.ts";
 import type { SiteLink } from "@/types";
 
 /**

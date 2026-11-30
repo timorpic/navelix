@@ -76,20 +76,20 @@ app (页面 / Route Handler)
 
 | ID | 问题 | 证据 | 决策 | 状态 |
 | --- | --- | --- | --- | --- |
-| DUP-01 | `ConfigInput` 两处定义 | `user-data.ts`、`user-config-columns.ts` | 以列元数据模块为权威 | 待处理 |
-| DUP-02 | `LinkUsageMap` 两处定义 | `recent-activities.ts`、`dashboard-metrics.ts` | 下沉共享类型 | 待处理 |
-| DUP-03 | `LicensePayload` 两套形状 | `license.ts`、`admin-pro.ts` | 零依赖共享类型模块 | 待处理 |
-| DUP-04 | `TRUST_PROXY` / `NAVELIX_COOKIE_SECURE` 重复解析 | `csrf.ts`、`auth/client-id.ts`、`auth/cookie.ts`、`proxy.ts`、`user/locale` | 集中到环境开关模块 | 待处理 |
-| DUP-05 | 同一探针能力两个特性键 | `ee-gate.ts` 用 `link_status_monitor`，`api/link-status` 用 `link_latency_probe` | 统一特性键常量 | 待处理 |
+| DUP-01 | `ConfigInput` 两处定义 | `user-data.ts`、`user-config-columns.ts` | 以列元数据模块为权威 | 已收敛 |
+| DUP-02 | `LinkUsageMap` 两处定义 | `recent-activities.ts`、`dashboard-metrics.ts` | 下沉共享类型 | 已收敛 |
+| DUP-03 | `LicensePayload` 两套形状 | `license.ts`、`admin-pro.ts` | 零依赖共享类型模块 | 已收敛 |
+| DUP-04 | `TRUST_PROXY` / `NAVELIX_COOKIE_SECURE` 重复解析 | `csrf.ts`、`auth/client-id.ts`、`auth/cookie.ts`、`proxy.ts`、`user/locale` | 集中到环境开关模块 | 已收敛 |
+| DUP-05 | 同一探针能力两个特性键 | `ee-gate.ts` 用 `link_status_monitor`，`api/link-status` 用 `link_latency_probe` | 统一特性键常量 | 进行中（常量已建立，路由待切换） |
 | DUP-06 | 配置 SQL 默认值与 `configDefault` 不一致 | `user-config-columns.ts` 的 `theme`、`link_status_enabled` | 元数据单一来源并加测试 | 待处理 |
 | DUP-07 | 待办/项目多套写路径 | `todos-projects.ts`、`user-data.ts` 批量写入、`ai-tools.ts`、`todos/[id]` | 领域写入唯一入口 | 待处理 |
 | DUP-08 | 专注计时多实例重复累加 | `dashboard-view`、`focus-stats-widget`、`schedule-overview-column` | 单例计时 + 多订阅 | 待处理 |
 | DUP-09 | 通知读取三处直接 fetch | `admin/page`、`global-search-results`、`use-recent-activities` | 收敛到 `lib/client/notifications` | 待处理 |
-| DUP-10 | 链接访问记录键与读取分散 | 4 处字面量、多个读取点 | 共享键与读写适配层 | 待处理 |
+| DUP-10 | 链接访问记录键与读取分散 | 4 处字面量、多个读取点 | 共享键与读写适配层 | 进行中（键已统一，读取待收敛） |
 | DUP-11 | 用户态三份 | `admin/page` 请求 `/api/auth/me`，Provider 已持有用户 | 后台消费 Provider | 待处理 |
 | DUP-12 | 卡片/表单/徽章/空态样式重复 | 后台多个卡片与表单 | 设计原语 + 变体 | 待处理 |
-| DEP-01 | 会话常量放在数据库类型模块 | `auth/cookie.ts` 经 `db.ts` 打开数据库 | 移到独立会话常量模块 | 待处理 |
-| DEP-02 | 初始 Schema 反向依赖迁移层 | `db/schema.ts` 从 `migrations/schema.ts` 取 DDL | DDL 常量下沉到 `db/` | 待处理 |
+| DEP-01 | 会话常量放在数据库类型模块 | `auth/cookie.ts` 经 `db.ts` 打开数据库 | 移到独立会话常量模块 | 已收敛 |
+| DEP-02 | 初始 Schema 反向依赖迁移层 | `db/schema.ts` 从 `migrations/schema.ts` 取 DDL | DDL 常量下沉到 `db/` | 已收敛 |
 | DEP-03 | 后台 Hook 依赖工作区 Hook | `use-admin-links`、`admin-links-table-card` | 纯类型/状态判断下沉 `lib/` | 待处理 |
 | BUG-01 | `keepCopies` 配置无消费者 | `storage-provider`、`admin-pro`、`admin/storage` | 产品决策待确认 | 待确认 |
 | BUG-02 | 恢复后重复迁移 | `admin/backup` 在快照已迁移后再次 `runMigrations` | 删除冗余调用 | 待处理 |
@@ -127,3 +127,10 @@ app (页面 / Route Handler)
 - 新增架构偏差时先登记 ID 与证据，再决定修复或保留。
 - 已收敛项保留一行结论与提交，不重复复审。
 - 不把批次过程、失败尝试或临时日志写入本文件。
+
+## 9. 批次记录
+
+| 批次 | 提交 | 结论 |
+| --- | --- | --- |
+| 0 | `c335c04` | 架构地图、ADR、任务池入库 |
+| 1 | 待填 | 共享类型、环境开关、会话常量与 DDL 依赖方向收敛；新增一致性检查 |

@@ -17,10 +17,11 @@
 - 基线验证：`pnpm typecheck`、`pnpm lint`、`pnpm test`、`pnpm test:coverage`。
 - 建立 `docs/ARCHITECTURE-MAP.md`、`docs/adr/0001-governance-boundaries.md`。
 - 在隔离 worktree 中工作，忽略本地 worktree 目录。
+- 批次 1：收敛 `ConfigInput`、`LinkUsageMap`、`LicensePayload`、环境开关、
+  会话常量与 DDL 常量；新增 `env.test.ts`、`architecture-consistency.test.ts`。
 
 ## 待完成
 
-- 批次 1：共享类型、环境开关、底层常量依赖方向。
 - 批次 2：许可特性键、配置默认值、专注计时等确定性缺陷。
 - 批次 3：客户端通知、链接使用、待办写入与事件契约。
 - 批次 4：UI 原语与可访问性。
@@ -41,7 +42,9 @@
 | 2026-11-30 | `pnpm typecheck` | 通过 |
 | 2026-11-30 | `pnpm lint` | 通过 |
 | 2026-11-30 | `pnpm test` | 652 通过 / 0 失败 |
-| 2026-11-30 | `pnpm test:coverage` | 88.09% 行 / 83.08% 分支 / 80.05% 函数 |
+| 2026-11-30 | `pnpm test:coverage` | 88.09% 行 / 83.08% 分支 / 80.05% 函数（基线） |
+| 2026-11-30 | `pnpm test`（批次 1） | 665 项，663 通过，2 项因 CE 环境跳过 |
+| 2026-11-30 | `pnpm test:coverage`（批次 1） | 90.85% 行 / 83.12% 分支 / 85.56% 函数 |
 
 ## 阻塞与风险
 
@@ -51,6 +54,6 @@
 
 ## 下一步（交接）
 
-1. 执行批次 1，先落地共享契约与环境开关，并补充一致性检查。
+1. 执行批次 2：统一链接探针特性键、配置默认值、专注计时单例与席位计数。
 2. 每批独立 commit，保持工作区可回滚。
 3. 批次完成后更新本文件与 `TODO.md` 状态。

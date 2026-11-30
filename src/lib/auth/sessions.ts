@@ -1,6 +1,7 @@
 import { recordAuditLog } from "../audit.ts";
 import { auditedTransaction } from "../logging/transaction.ts";
-import { db, SESSION_COOKIE } from "../db.ts";
+import { db } from "../db.ts";
+import { SESSION_COOKIE } from "./session-constants.ts";
 import { cookies } from "next/headers.js";
 import { hashToken } from "./api-tokens.ts";
 

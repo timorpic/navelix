@@ -6,20 +6,10 @@ import { getOfficialEELicenseKey, isEEAvailable } from "./ee-bridge/index.ts";
 // 公钥常量本体在零依赖模块中：ee/index.ts 必须从这里取，原因见该文件顶部注释。
 // 此处 re-export 以保持既有导入路径（`../license.ts`）不变。
 import { OFFICIAL_PUBLIC_KEY as PUBLIC_KEY } from "./license-public-key.ts";
+import type { LicensePayload } from "./license-types.ts";
 
 export { OFFICIAL_PUBLIC_KEY } from "./license-public-key.ts";
-
-export interface LicensePayload {
-  licenseId: string;
-  customer: string;
-  email: string;
-  plan: "pro_lifetime" | "pro_annual" | "team_enterprise";
-  features: string[]; // e.g. ["brand_customization", "custom_code_injection", "s3_backup", "all"]
-  issuedAt: number;
-  expiresAt: number; // 0 表示终身买断永久有效 (Lifetime)
-  maxSeats?: number;
-  fingerprint?: string; // 绑定的机器/安装指纹 (可选，"*" 或留空表示不限制指纹)
-}
+export type { LicensePayload } from "./license-types.ts";
 
 export interface LicenseVerificationResult {
   valid: boolean;

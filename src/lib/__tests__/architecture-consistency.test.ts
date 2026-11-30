@@ -1,0 +1,69 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+
+/**
+ * 共享契约与依赖方向的防回归检查。
+ *
+ * 只做源码文本检查，不执行应用模块，避免初始化真实存储。新增共享契约时，
+ * 在此登记唯一权威模块；发现重复定义即失败。
+ */
+
+const root = path.resolve("src");
+const files = fs
+  .readdirSync(root, { recursive: true })
+  .filter((name): name is string => typeof name === "string" && /\.(ts|tsx)$/.test(name))
+  .filter(name => !/(^|\/)(__tests__|[^/]+\.test\.)/.test(name))
+  .map(name => path.join(root, name));
+
+const read = (file: string) => fs.readFileSync(file, "utf8");
+const relative = (file: string) => path.relative(root, file).replaceAll(path.sep, "/");
+
+function filesMatching(pattern: RegExp): string[] {
+  return files.filter(file => pattern.test(read(file))).map(relative);
+}
+
+describe("shared contracts have a single definition", () => {
+  const definitions: Array<[string, RegExp, string]> = [
+    ["ConfigInput", /export\s+type\s+ConfigInput\b/, "lib/user-config-columns.ts"],
+    ["LinkUsageMap", /export\s+type\s+LinkUsageMap\b/, "lib/link-usage.ts"],
+    ["LicensePayload", /export\s+interface\s+LicensePayload\b/, "lib/license-types.ts"],
+    ["SESSION_COOKIE", /export\s+const\s+SESSION_COOKIE\b/, "lib/auth/session-constants.ts"],
+    ["API_TOKENS_TABLE_SQL", /export\s+const\s+API_TOKENS_TABLE_SQL\b/, "lib/db/ddl.ts"],
+  ];
+
+  for (const [name, pattern, owner] of definitions) {
+    it(`defines ${name} only in ${owner}`, () => {
+      assert.deepEqual(filesMatching(pattern), [owner]);
+    });
+  }
+
+  it("defines the link usage storage key only in lib/link-usage.ts", () => {
+    assert.deepEqual(filesMatching(/"navelix\.link\.usage"/), ["lib/link-usage.ts"]);
+  });
+});
+
+describe("environment flags are parsed in one place", () => {
+  it("reads TRUST_PROXY and NAVELIX_COOKIE_SECURE only in lib/env.ts", () => {
+    assert.deepEqual(filesMatching(/process\.env\.(TRUST_PROXY|NAVELIX_COOKIE_SECURE)\b/), ["lib/env.ts"]);
+  });
+});
+
+describe("low-level modules keep their dependency direction", () => {
+  it("does not import the migration layer from the initial schema", () => {
+    const schema = read(path.join(root, "lib/db/schema.ts"));
+    assert.ok(!/from\s+"\.\.\/migrations\//.test(schema), "db/schema.ts 不得反向依赖 migrations/");
+  });
+
+  it("does not import the database barrel from cookie options", () => {
+    const cookie = read(path.join(root, "lib/auth/cookie.ts"));
+    assert.ok(!/from\s+"\.\.\/db(?:\.ts)?"/.test(cookie), "auth/cookie.ts 不得导入 db.ts");
+  });
+
+  it("keeps zero-dependency shared contracts import-free", () => {
+    for (const file of ["lib/env.ts", "lib/link-usage.ts", "lib/license-types.ts", "lib/auth/session-constants.ts", "lib/db/ddl.ts"]) {
+      assert.ok(!/^\s*import\s/m.test(read(path.join(root, file))), `${file} 应保持零依赖`);
+    }
+  });
+});

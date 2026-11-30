@@ -7,6 +7,7 @@ import { useState, useEffect, useMemo } from "react";
 import type { Category, SiteLink, SystemConfig } from "@/types";
 import { useFocusTracker } from "@/hooks/use-focus-tracker";
 import { useNavelixData } from "@/context/navelix-context";
+import { LINK_USAGE_KEY } from "@/lib/link-usage";
 import type { LinkProbeInfo } from "@/hooks/use-link-status";
 import { getStatusType } from "@/hooks/use-link-status";
 import FocusStatsWidget from "./focus-stats-widget";
@@ -57,7 +58,7 @@ export default function DashboardView({
   useEffect(() => {
       queueMicrotask(() => setMounted(true));
             try {
-              const raw = localStorage.getItem("navelix.link.usage");
+              const raw = localStorage.getItem(LINK_USAGE_KEY);
               if (raw) {
                 queueMicrotask(() => setUsageMap(JSON.parse(raw)));
               }

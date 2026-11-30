@@ -54,13 +54,13 @@
 - [ ] DUP-06 对齐配置 SQL 默认值与 `configDefault`，并加一致性测试。
 - [ ] DUP-07 待办/项目写入收敛到 `todos-projects`，移除 AI 工具与路由的旁路写。
 - [ ] DUP-08 专注计时改为页面内单例，消除重复累加。
-- [ ] DUP-01/02/03 收敛 `ConfigInput`、`LinkUsageMap`、`LicensePayload`。
-- [ ] DUP-04 集中环境开关解析。
+- [x] DUP-01/02/03 收敛 `ConfigInput`、`LinkUsageMap`、`LicensePayload`。
+- [x] DUP-04 集中环境开关解析。
 
 ### P1：边界与状态所有权
 
-- [ ] DEP-01 会话常量移出数据库类型模块。
-- [ ] DEP-02 初始 Schema 与迁移层共享 DDL 常量，消除反向依赖。
+- [x] DEP-01 会话常量移出数据库类型模块。
+- [x] DEP-02 初始 Schema 与迁移层共享 DDL 常量，消除反向依赖。
 - [ ] DUP-09 通知读取收敛到 `lib/client/notifications`。
 - [ ] DUP-10 链接访问记录键、读取与订阅收敛。
 - [ ] DUP-11 后台消费 Provider 用户态，移除重复 `/api/auth/me`。

@@ -19,6 +19,7 @@ async function handlerWithFailedProtection(file: string, directory: string): Pro
     "@/lib/logging/transaction": "export const auditedTransaction=fn=>fn();",
     "@/lib/localized-json": "export const localizedJson=(value,init)=>Response.json(value,init);",
     "@/lib/license": "export const canAccessFeature=()=>true;",
+    "@/lib/license-types": "export const LICENSE_FEATURES={brandCustomization:'brand_customization',customCodeInjection:'custom_code_injection',s3Backup:'s3_backup',linkStatusMonitor:'link_status_monitor'};",
     "@/lib/ee-bridge": "export const isEEAvailable=()=>true; export const CE_PRO_MESSAGE='CE';",
     "@/lib/data-dir": `export const resolveDataDir=()=>${JSON.stringify(directory)};`,
     "@/lib/storage-provider": `import fs from 'node:fs';

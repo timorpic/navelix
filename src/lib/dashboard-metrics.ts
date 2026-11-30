@@ -1,6 +1,7 @@
 import type { Project, SiteLink, TodoItem } from "@/types";
 import { toLocalDateStr } from "./date-utils.ts";
 import { normalizeProjectStatus } from "./project-status.ts";
+import type { LinkUsageMap } from "./link-usage.ts";
 
 /**
  * 数据看板的纯派生计算。
@@ -9,8 +10,6 @@ import { normalizeProjectStatus } from "./project-status.ts";
  * 项目生命周期分布、服务健康度四组统计此前以 `useMemo` 内联在组件里，
  * 与 JSX 混在一起无法测试。
  */
-
-export type LinkUsageMap = Record<string, { count: number; lastUsed: number }>;
 
 /** 与 `useLinkStatus` 的 `LinkProbeInfo` 结构一致；此处本地声明以免 lib 依赖客户端 hook。 */
 export interface ProbeInfoLike {

@@ -18,10 +18,10 @@ import {
   removeLinkUsageEntry,
   type ActivityItem,
   type ActivitySource,
-  type LinkUsageMap,
   type NotificationLike,
   type TimeRangePreset,
 } from "@/lib/recent-activities";
+import { LINK_USAGE_KEY, type LinkUsageMap } from "@/lib/link-usage";
 
 /**
  * 「消息通知与活动动态」卡片的状态与数据操作。
@@ -32,8 +32,6 @@ import {
  *
  * `nowTimestamp` 在每次读取数据时刷新，供时间范围筛选使用。
  */
-
-const LINK_USAGE_KEY = "navelix.link.usage";
 
 export interface UseRecentActivitiesResult {
   items: ActivityItem[];

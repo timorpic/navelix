@@ -1,5 +1,8 @@
 import { USER_CONFIG_MAPPED_COLUMNS, isGlobalScoped } from "./user-config-columns.ts";
+import { LINK_USAGE_KEY } from "./link-usage.ts";
 import type { Category, SiteLink, SystemConfig } from "@/types";
+
+export { LINK_USAGE_KEY } from "./link-usage.ts";
 
 /**
  * 「系统运维与安全」Tab（`admin-system-tab.tsx`，原 928 行）的纯逻辑。
@@ -102,7 +105,6 @@ export function parseCachePurgeResult(resOk: boolean, data: unknown): CachePurge
 
 export const FOCUS_TRACKER_KEY = "navelix.focus.tracker.v1";
 export const QUICK_NOTES_KEY = "navelix.quick.notes";
-export const LINK_USAGE_KEY = "navelix.link.usage";
 
 /** 导出文件里携带的浏览器本地数据段（结构未知，原样透传）。 */
 export interface LocalBackupState {
