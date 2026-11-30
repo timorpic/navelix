@@ -50,10 +50,10 @@
 
 ### P0：确定性缺陷与契约分叉
 
-- [ ] DUP-05 统一链接探针许可特性键（`link_status_monitor` / `link_latency_probe`）。
-- [ ] DUP-06 对齐配置 SQL 默认值与 `configDefault`，并加一致性测试。
+- [x] DUP-05 统一链接探针许可特性键（`link_status_monitor` / `link_latency_probe`）。
+- [x] DUP-06 对齐配置 SQL 默认值与 `configDefault`，并加一致性测试。
 - [ ] DUP-07 待办/项目写入收敛到 `todos-projects`，移除 AI 工具与路由的旁路写。
-- [ ] DUP-08 专注计时改为页面内单例，消除重复累加。
+- [x] DUP-08 专注计时改为页面内单例，消除重复累加。
 - [x] DUP-01/02/03 收敛 `ConfigInput`、`LinkUsageMap`、`LicensePayload`。
 - [x] DUP-04 集中环境开关解析。
 
@@ -64,8 +64,8 @@
 - [ ] DUP-09 通知读取收敛到 `lib/client/notifications`。
 - [ ] DUP-10 链接访问记录键、读取与订阅收敛。
 - [ ] DUP-11 后台消费 Provider 用户态，移除重复 `/api/auth/me`。
-- [ ] BUG-02 删除恢复后的冗余迁移调用。
-- [ ] BUG-03 修正后台 Telegram 路由日志归属。
+- [x] BUG-02 删除恢复后的冗余迁移调用。
+- [x] BUG-03 修正后台 Telegram 路由日志归属。
 - [ ] API-01 统一 API 请求体上限入口。
 - [ ] API-02 动态错误显式传递稳定 `code`。
 

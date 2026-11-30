@@ -80,10 +80,11 @@ app (页面 / Route Handler)
 | DUP-02 | `LinkUsageMap` 两处定义 | `recent-activities.ts`、`dashboard-metrics.ts` | 下沉共享类型 | 已收敛 |
 | DUP-03 | `LicensePayload` 两套形状 | `license.ts`、`admin-pro.ts` | 零依赖共享类型模块 | 已收敛 |
 | DUP-04 | `TRUST_PROXY` / `NAVELIX_COOKIE_SECURE` 重复解析 | `csrf.ts`、`auth/client-id.ts`、`auth/cookie.ts`、`proxy.ts`、`user/locale` | 集中到环境开关模块 | 已收敛 |
-| DUP-05 | 同一探针能力两个特性键 | `ee-gate.ts` 用 `link_status_monitor`，`api/link-status` 用 `link_latency_probe` | 统一特性键常量 | 进行中（常量已建立，路由待切换） |
-| DUP-06 | 配置 SQL 默认值与 `configDefault` 不一致 | `user-config-columns.ts` 的 `theme`、`link_status_enabled` | 元数据单一来源并加测试 | 待处理 |
+| DUP-05 | 同一探针能力两个特性键 | `ee-gate.ts` 用 `link_status_monitor`，`api/link-status` 用 `link_latency_probe` | 统一特性键常量 | 已收敛 |
+| DUP-06 | 配置 SQL 默认值与 `configDefault` 不一致 | `user-config-columns.ts` 的 `theme`、`link_status_enabled` | 元数据单一来源并加测试 | 已收敛 |
 | DUP-07 | 待办/项目多套写路径 | `todos-projects.ts`、`user-data.ts` 批量写入、`ai-tools.ts`、`todos/[id]` | 领域写入唯一入口 | 待处理 |
-| DUP-08 | 专注计时多实例重复累加 | `dashboard-view`、`focus-stats-widget`、`schedule-overview-column` | 单例计时 + 多订阅 | 待处理 |
+| DUP-08 | 专注计时多实例重复累加 | `dashboard-view`、`focus-stats-widget`、`schedule-overview-column` | 单例计时 + 多订阅 | 已收敛 |
+| DUP-13 | 席位计数内联 SQL | `license.ts` 与 `license-seat-store.ts` | 共享计数模块 | 已收敛 |
 | DUP-09 | 通知读取三处直接 fetch | `admin/page`、`global-search-results`、`use-recent-activities` | 收敛到 `lib/client/notifications` | 待处理 |
 | DUP-10 | 链接访问记录键与读取分散 | 4 处字面量、多个读取点 | 共享键与读写适配层 | 进行中（键已统一，读取待收敛） |
 | DUP-11 | 用户态三份 | `admin/page` 请求 `/api/auth/me`，Provider 已持有用户 | 后台消费 Provider | 待处理 |
@@ -92,8 +93,8 @@ app (页面 / Route Handler)
 | DEP-02 | 初始 Schema 反向依赖迁移层 | `db/schema.ts` 从 `migrations/schema.ts` 取 DDL | DDL 常量下沉到 `db/` | 已收敛 |
 | DEP-03 | 后台 Hook 依赖工作区 Hook | `use-admin-links`、`admin-links-table-card` | 纯类型/状态判断下沉 `lib/` | 待处理 |
 | BUG-01 | `keepCopies` 配置无消费者 | `storage-provider`、`admin-pro`、`admin/storage` | 产品决策待确认 | 待确认 |
-| BUG-02 | 恢复后重复迁移 | `admin/backup` 在快照已迁移后再次 `runMigrations` | 删除冗余调用 | 待处理 |
-| BUG-03 | 后台 Telegram 路由日志归属错标 | `admin/telegram` 重导出用户路由 | 提取共享处理器并分别包裹 | 待处理 |
+| BUG-02 | 恢复后重复迁移 | `admin/backup` 在快照已迁移后再次 `runMigrations` | 删除冗余调用 | 已收敛 |
+| BUG-03 | 后台 Telegram 路由日志归属错标 | `admin/telegram` 重导出用户路由 | 提取共享处理器并分别包裹 | 已收敛 |
 | API-01 | 请求体上限仅部分路由生效 | 7 个路由使用 `readLimitedJson`，其余裸 `req.json()` | 统一请求体入口 | 待处理 |
 | API-02 | 错误 `code` 由中文文案反查 | `localized-json.ts` 依赖 `source-index.json` | 动态错误显式传 `code` | 待处理 |
 | API-03 | 状态码与成功体不一致 | 404/502、`ok`/`success` | 逐项按契约修正 | 待处理 |
@@ -133,4 +134,5 @@ app (页面 / Route Handler)
 | 批次 | 提交 | 结论 |
 | --- | --- | --- |
 | 0 | `c335c04` | 架构地图、ADR、任务池入库 |
-| 1 | 待填 | 共享类型、环境开关、会话常量与 DDL 依赖方向收敛；新增一致性检查 |
+| 1 | `ebb0ac5` | 共享类型、环境开关、会话常量与 DDL 依赖方向收敛；新增一致性检查 |
+| 2 | 待填 | 许可特性键、配置默认值、专注计时单例、席位计数与路由日志归属收敛 |

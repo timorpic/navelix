@@ -7,6 +7,7 @@ import { logContext } from "./logging/context.ts";
 import { runPersonalTelegramNotifications } from "./personal-telegram.ts";
 import { sendTelegramNotification } from "./telegram.ts";
 import { scheduleAutoBackup } from "./db-backup.ts";
+import { BACKUP_INTERVAL_MS } from "./db-backup-core.ts";
 import { runDatabaseMaintenance } from "./daemon/maintenance.ts";
 import { checkDiskUsage, checkWalSize } from "./daemon/disk.ts";
 import { runCloudBackupSchedule } from "./daemon/cloud-backup.ts";
@@ -106,7 +107,7 @@ export function startBackgroundDaemon(): void {
   //    最近的快照早已过期。scheduleAutoBackup 本身按快照 mtime 判断，过期
   //    才备份、否则直接返回，因此补跑是幂等的、不会产生重复快照。
   globalThis.__navelix_daemon_timers__.push(
-    scheduleTask(() => scheduleAutoBackup(), 24 * 60 * 60 * 1000),
+    scheduleTask(() => scheduleAutoBackup(), BACKUP_INTERVAL_MS),
   );
   const autoBackupInit = setTimeout(() => {
     try {

@@ -24,6 +24,16 @@ function filesMatching(pattern: RegExp): string[] {
   return files.filter(file => pattern.test(read(file))).map(relative);
 }
 
+function definedString(owner: string, name: string): string {
+  const match = read(path.join(root, owner)).match(new RegExp(`export\\s+const\\s+${name}\\s*=\\s*"([^"]+)"`));
+  assert.ok(match, `${owner} 应定义 ${name}`);
+  return match[1];
+}
+
+function filesContainingQuoted(value: string): string[] {
+  return files.filter(file => read(file).includes(`"${value}"`) || read(file).includes(`'${value}'`)).map(relative);
+}
+
 describe("shared contracts have a single definition", () => {
   const definitions: Array<[string, RegExp, string]> = [
     ["ConfigInput", /export\s+type\s+ConfigInput\b/, "lib/user-config-columns.ts"],
@@ -31,6 +41,8 @@ describe("shared contracts have a single definition", () => {
     ["LicensePayload", /export\s+interface\s+LicensePayload\b/, "lib/license-types.ts"],
     ["SESSION_COOKIE", /export\s+const\s+SESSION_COOKIE\b/, "lib/auth/session-constants.ts"],
     ["API_TOKENS_TABLE_SQL", /export\s+const\s+API_TOKENS_TABLE_SQL\b/, "lib/db/ddl.ts"],
+    ["LINK_USAGE_KEY", /export\s+const\s+LINK_USAGE_KEY\b/, "lib/link-usage.ts"],
+    ["FOCUS_TRACKER_KEY", /export\s+const\s+FOCUS_TRACKER_KEY\b/, "lib/focus-stats.ts"],
   ];
 
   for (const [name, pattern, owner] of definitions) {
@@ -40,7 +52,22 @@ describe("shared contracts have a single definition", () => {
   }
 
   it("defines the link usage storage key only in lib/link-usage.ts", () => {
-    assert.deepEqual(filesMatching(/"navelix\.link\.usage"/), ["lib/link-usage.ts"]);
+    assert.deepEqual(
+      filesContainingQuoted(definedString("lib/link-usage.ts", "LINK_USAGE_KEY")),
+      ["lib/link-usage.ts"],
+    );
+  });
+
+  it("defines the focus tracker storage key only in lib/focus-stats.ts", () => {
+    assert.deepEqual(
+      filesContainingQuoted(definedString("lib/focus-stats.ts", "FOCUS_TRACKER_KEY")),
+      ["lib/focus-stats.ts"],
+    );
+  });
+
+  it("keeps license feature keys in the zero-dependency contract", () => {
+    assert.deepEqual(filesMatching(/["']link_status_monitor["']/), ["lib/license-types.ts"]);
+    assert.deepEqual(filesMatching(/link_latency_probe/), []);
   });
 });
 

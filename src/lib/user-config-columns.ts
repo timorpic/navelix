@@ -86,7 +86,7 @@ export const USER_CONFIG_COLUMNS: UserConfigColumnDef[] = [
   { column: "language", def: "language TEXT NOT NULL DEFAULT 'zh'", kind: "str", configKey: "language", configDefault: "zh-CN" },
   {
     column: "theme",
-    def: "theme TEXT NOT NULL DEFAULT 'light'",
+    def: "theme TEXT NOT NULL DEFAULT 'system'",
     configKey: "theme",
     kind: "str",
     configDefault: "system",
@@ -126,7 +126,7 @@ export const USER_CONFIG_COLUMNS: UserConfigColumnDef[] = [
   // ── 链接状态监控（网络探针）──
   {
     column: "link_status_enabled",
-    def: "link_status_enabled INTEGER NOT NULL DEFAULT 1",
+    def: "link_status_enabled INTEGER NOT NULL DEFAULT 0",
     configKey: "linkStatusEnabled",
     kind: "bool",
     configDefault: false,

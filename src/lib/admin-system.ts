@@ -1,8 +1,10 @@
 import { USER_CONFIG_MAPPED_COLUMNS, isGlobalScoped } from "./user-config-columns.ts";
 import { LINK_USAGE_KEY } from "./link-usage.ts";
+import { FOCUS_TRACKER_KEY } from "./focus-stats.ts";
 import type { Category, SiteLink, SystemConfig } from "@/types";
 
 export { LINK_USAGE_KEY } from "./link-usage.ts";
+export { FOCUS_TRACKER_KEY } from "./focus-stats.ts";
 
 /**
  * 「系统运维与安全」Tab（`admin-system-tab.tsx`，原 928 行）的纯逻辑。
@@ -103,7 +105,6 @@ export function parseCachePurgeResult(resOk: boolean, data: unknown): CachePurge
 
 // ── 全量 JSON 备份导出 / 导入（块 6：📦 配置与数据导入导出）──
 
-export const FOCUS_TRACKER_KEY = "navelix.focus.tracker.v1";
 export const QUICK_NOTES_KEY = "navelix.quick.notes";
 
 /** 导出文件里携带的浏览器本地数据段（结构未知，原样透传）。 */

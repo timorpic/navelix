@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { licenseSeatLimit } from "./license-seats.ts";
+import { enabledAccountCount } from "./account-count.ts";
 import { db } from "./db.ts";
 import { getMachineFingerprint } from "./fingerprint.ts";
 import { getOfficialEELicenseKey, isEEAvailable } from "./ee-bridge/index.ts";
@@ -244,7 +245,7 @@ export function saveLicenseKey(key: string): LicenseVerificationResult {
   db.exec("SAVEPOINT license_activation");
   try {
     const limit = licenseSeatLimit(res.payload!);
-    const used = (db.prepare("SELECT COUNT(*) AS count FROM users WHERE disabled = 0").get() as { count: number }).count;
+    const used = enabledAccountCount();
     if (used > limit) {
       db.exec("ROLLBACK TO license_activation; RELEASE license_activation");
       return { valid: false, error: `当前已启用 ${used} 个账号，新授权最多支持 ${limit} 个。请先禁用至少 ${used - limit} 个账号，再切换授权。` };
