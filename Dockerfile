@@ -53,10 +53,13 @@ RUN if [ -f "ee/index.ts" ]; then \
         fs.writeFileSync('ee/index.js', loader, 'utf8'); \
       "; \
     fi && \
-    find ee -name "*.ts" -delete 2>/dev/null || true
+    find ee -type f -name '*.ts' -exec rm -f -- {} + 2>/dev/null || true
 
 ENV NODE_ENV=production
 RUN corepack enable && pnpm build
+
+# Next.js 构建与后续修复步骤同样执行可移植清理，阻止任何 .ts 源码进入 runner 镜像。
+RUN find /app -type f -name '*.ts' -exec rm -f -- {} + 2>/dev/null || true
 
 # 修复: Next.js standalone + pnpm 缺失 @swc/helpers/esm (Next.js 16.3.x 追踪 bug)
 # standalone 输出常缺少 @swc/helpers 的 esm/ 目录，导致容器启动时
@@ -78,12 +81,12 @@ RUN for SWC_DIR in /app/.next/standalone/node_modules/.pnpm/@swc+helpers@*/node_
 # 彻底清理 standalone 内可能残留的任何源码文件并补齐 bytenode 运行时依赖
 # （复制 bytenode 后物理删除其包内所有 .d.ts 类型声明与 .ts 文件，确保容器零 .ts）
 RUN rm -rf /app/.next/standalone/ee && \
-    find /app/.next/standalone -name "*.ts" -delete 2>/dev/null || true && \
+    find /app/.next/standalone -type f -name '*.ts' -exec rm -f -- {} + 2>/dev/null || true && \
     for BYTENODE_SRC in /app/node_modules/.pnpm/bytenode@*/node_modules/bytenode /app/node_modules/bytenode; do \
       if [ -d "$BYTENODE_SRC" ]; then \
         mkdir -p /app/.next/standalone/node_modules/bytenode && \
         cp -r "$BYTENODE_SRC"/* /app/.next/standalone/node_modules/bytenode/; \
-        find /app/.next/standalone/node_modules/bytenode -name "*.ts" -delete 2>/dev/null || true; \
+        find /app/.next/standalone/node_modules/bytenode -type f -name '*.ts' -exec rm -f -- {} + 2>/dev/null || true; \
         break; \
       fi; \
     done
