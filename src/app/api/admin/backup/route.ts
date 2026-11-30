@@ -118,7 +118,7 @@ async function POSTHandler(req: NextRequest) {
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "恢复数据库失败";
     writeLog({ category: "backup", event: "backup.restore.failed", level: "error", outcome: "failed", details: { errorName: err instanceof Error ? err.name : "UnknownError" } });
-    return localizedJson({ error: `数据库恢复失败: ${msg}` }, { status: 500 });
+    return localizedJson({ error: `数据库恢复失败: ${msg}`, code: "DATABASE_RESTORE_FAILED" }, { status: 500 });
   }
 }
 

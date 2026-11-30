@@ -100,8 +100,9 @@ app (页面 / Route Handler)
 | BUG-02 | 恢复后重复迁移 | `admin/backup` 在快照已迁移后再次 `runMigrations` | 删除冗余调用 | 已收敛 |
 | BUG-03 | 后台 Telegram 路由日志归属错标 | `admin/telegram` 重导出用户路由 | 提取共享处理器并分别包裹 | 已收敛 |
 | API-01 | 请求体上限仅部分路由生效 | 7 个路由使用 `readLimitedJson`，其余裸 `req.json()` | 统一请求体入口 | 已收敛 |
-| API-02 | 错误 `code` 由中文文案反查 | `localized-json.ts` 依赖 `source-index.json` | 动态错误显式传 `code` | 待处理 |
-| API-03 | 状态码与成功体不一致 | 404/502、`ok`/`success` | 逐项按契约修正 | 待处理 |
+| API-02 | 错误 `code` 由中文文案反查 | `localized-json.ts` 依赖 `source-index.json` | 动态错误显式传 `code` | 已收敛 |
+| API-03 | 状态码与成功体不一致 | 404/502、`ok`/`success` | 逐项按契约修正 | 已收敛（favicon 404；幂等删除与 `ok`/`success` 保留为文档契约） |
+| API-04 | `ok` / `success` 混用 | 通知与认证路由使用 `ok`，工作区写入使用 `success` | 保留 | 保留（REST API 文档已分别约定） |
 | ENF-01 | API 路由日志覆盖 | 日志端点外的路由均需 `withRequestLogging` | AST/文本检查固定 | 已收敛 |
 | ENF-02 | 客户端数据访问入口 | 通知与当前用户读取必须经 `lib/client` | 文本检查固定 | 已收敛 |
 | ENF-03 | API 请求体读取入口 | 路由不得直接调用 `req.json()` | 文本检查固定 | 已收敛 |
@@ -154,4 +155,5 @@ app (页面 / Route Handler)
 | 6 | `bcc96e4` | 后台资料态复用 Provider；新增 API 日志与客户端数据访问约束 |
 | 7 | `4a760df` | 抽取共享 `Card` 并迁移 7 处后台卡片表面样式 |
 | 复审 | `16751a0` | 修复资料表单逐字段同步、AI 优先级/空色值、批量链接事件与弹窗遮罩策略 |
-| 8 | 待填 | API 请求体统一经 `readJsonBody`，按路由设置大小上限并加约束 |
+| 8 | `b484b9d` | API 请求体统一经 `readJsonBody`，按路由设置大小上限并加约束 |
+| 9 | 待填 | 动态错误显式 `code`，favicon 缺失改 404，`ok`/`success` 记为文档契约 |

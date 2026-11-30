@@ -22,6 +22,7 @@ interface UpdateCheckResult {
   } | null;
   updateAvailable: boolean | null;
   error: string | null;
+  code?: string;
 }
 
 let cache: { data: UpdateCheckResult; expiresAt: number } | null = null;
@@ -104,6 +105,7 @@ async function GETHandler() {
         remote: null,
         updateAvailable: null,
         error: `GitHub API 请求失败 (HTTP ${ghRes.status})`,
+        code: "UPDATE_CHECK_FAILED",
       };
       cache = { data, expiresAt: Date.now() + 60 * 1000 };
       return localizedJson(data);

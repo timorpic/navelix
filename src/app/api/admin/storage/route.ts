@@ -154,7 +154,7 @@ async function PUTHandler(req: NextRequest) {
     const uploadRes = await uploadBackupToStorage(effectiveConfig, localBackupPath, snapshotFileName);
 
     if (!uploadRes.success) {
-      return localizedJson({ error: `上传至云端失败: ${uploadRes.error}` }, { status: 500 });
+      return localizedJson({ error: `上传至云端失败: ${uploadRes.error}`, code: "CLOUD_UPLOAD_FAILED" }, { status: 500 });
     }
 
     recordAuditLog({
@@ -191,7 +191,7 @@ async function PUTHandler(req: NextRequest) {
 
     const dlRes = await downloadBackupFromStorage(effectiveConfig, fileName, tempFile);
     if (!dlRes.success) {
-      return localizedJson({ error: `从云端拉取快照失败: ${dlRes.error}` }, { status: 500 });
+      return localizedJson({ error: `从云端拉取快照失败: ${dlRes.error}`, code: "CLOUD_DOWNLOAD_FAILED" }, { status: 500 });
     }
 
     // 执行安全还原：先对当前库做回滚保护快照
@@ -231,7 +231,7 @@ async function PUTHandler(req: NextRequest) {
       });
     } catch (err) {
       return localizedJson(
-        { error: `还原数据库异常: ${err instanceof Error ? err.message : String(err)}` },
+        { error: `还原数据库异常: ${err instanceof Error ? err.message : String(err)}`, code: "CLOUD_RESTORE_FAILED" },
         { status: 500 },
       );
     }

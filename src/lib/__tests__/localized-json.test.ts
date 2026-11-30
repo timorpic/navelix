@@ -36,6 +36,25 @@ function scanRoutes(directory: string): Candidate[] {
   return found;
 }
 
+function scanDynamicErrors(directory: string): Array<{ file: string; snippet: string }> {
+  const found: Array<{ file: string; snippet: string }> = [];
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const file = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      found.push(...scanDynamicErrors(file));
+      continue;
+    }
+    if (!/\.tsx?$/.test(entry.name)) continue;
+    const content = fs.readFileSync(file, "utf8");
+    for (const match of content.matchAll(/localizedJson\(\{\s*error:\s*`(?:\\.|[^`\\])*`([\s\S]{0,200}?)\)/g)) {
+      if (!/\bcode:/.test(match[1])) {
+        found.push({ file, snippet: match[0].slice(0, 160).trim() });
+      }
+    }
+  }
+  return found;
+}
+
 describe("localizedJson error literals", () => {
   const candidates = scanRoutes(path.join("src", "app", "api"));
   const index = sourceIndex as Record<string, string>;
@@ -47,6 +66,13 @@ describe("localizedJson error literals", () => {
       missing.map(({ file, source }) => `${file}: ${source}`),
       [],
       "add the source to messages/source-index.json and both dictionaries",
+    );
+  });
+
+  it("dynamic template errors carry an explicit stable code", () => {
+    assert.deepEqual(
+      scanDynamicErrors(path.join("src", "app", "api")).map(({ file, snippet }) => `${file}: ${snippet}`),
+      [],
     );
   });
 

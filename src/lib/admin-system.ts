@@ -38,6 +38,7 @@ export interface UpdateCheckResult {
   remote: UpdateCheckRemote | null;
   updateAvailable: boolean | null;
   error: string | null;
+  code?: string;
 }
 
 /** 服务端未回传版本号时展示的内置默认版本。由 scripts/sync-version.mjs 同步。 */
