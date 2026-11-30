@@ -7,12 +7,16 @@ import type { Category, Project, SiteLink, SystemConfig, TodoItem } from "@/type
 import { validateConfigPatch } from "./config-validation.ts";
 import { encryptSecret } from "./secret.ts";
 import { applyEEGateToConfig } from "./ee-gate.ts";
+import { runInTransaction } from "./db/transaction.ts";
+import { captureTaskAssignments, enqueueChangedAssignments } from "./personal-telegram.ts";
+import { normalizePriority } from "./todos-projects.ts";
 import {
   USER_CONFIG_MAPPED_COLUMNS,
   isGlobalScoped,
   coerceUserConfigValues,
   defaultUserConfig,
   mapUserConfigRow,
+  type ConfigInput,
 } from "./user-config-columns.ts";
 import {
   diffConfigChanges,
@@ -384,9 +388,15 @@ export function saveUserTodos(userId: string, items: TodoInput[]): void {
   const ownItems = items.filter((t) => t && typeof t === "object" && !(t as { isDelegated?: boolean }).isDelegated);
   const incomingIds: string[] = [];
   const now = Date.now();
+  const assignmentsBefore = captureTaskAssignments({ ownerId: userId });
+  const existingProjects = new Map(
+    (db.prepare("SELECT id, project_id FROM user_todos WHERE user_id = ?").all(userId) as { id: string; project_id: string }[])
+      .map(row => [row.id, row.project_id]),
+  );
+  const incomingProjects = new Map<string, string>();
   const upsert = db.prepare(`
-    INSERT INTO user_todos (id, user_id, title, priority, done, due_date, project_id, assigned_to, assignee_id, assignee_name, created_at, sort_order)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO user_todos (id, user_id, title, priority, done, due_date, project_id, assigned_to, assignee_id, assignee_name, created_at, updated_at, sort_order)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id, user_id) DO UPDATE SET
       title = excluded.title,
       priority = excluded.priority,
@@ -396,26 +406,31 @@ export function saveUserTodos(userId: string, items: TodoInput[]): void {
       assigned_to = excluded.assigned_to,
       assignee_id = excluded.assignee_id,
       assignee_name = excluded.assignee_name,
+      updated_at = excluded.updated_at,
       sort_order = excluded.sort_order
   `);
   ownItems.forEach((t, index) => {
     if (!t || typeof t !== "object") return;
     const todoId = String(t.id || `todo-${Date.now()}-${index}`);
+    const projectId = String(t.projectId || "");
     incomingIds.push(todoId);
+    incomingProjects.set(todoId, projectId);
     const assignedTo = String(t.assignedTo || t.assigneeId || "");
     const assigneeName = String(t.assigneeName || "");
+    const priority = normalizePriority(t.priority);
     upsert.run(
       todoId,
       userId,
       String(t.title || "未命名日程"),
-      String(t.priority || "medium"),
+      priority,
       t.done ? 1 : 0,
       String(t.dueDate || ""),
-      String(t.projectId || ""),
+      projectId,
       assignedTo,
       assignedTo,
       assigneeName,
       typeof t.createdAt === "number" ? t.createdAt : now,
+      now,
       typeof t.sortOrder === "number" ? t.sortOrder : index,
     );
   });
@@ -427,10 +442,25 @@ export function saveUserTodos(userId: string, items: TodoInput[]): void {
   } else {
     db.prepare("DELETE FROM user_todos WHERE user_id = ?").run(userId);
   }
-}
 
-/** 配置输入（宽松对象，运行期逐字段校验；密钥字段留空 = 保持不变） */
-export type ConfigInput = Record<string, unknown>;
+  // 快照写入同样需要维护项目时间戳与指派通知，否则与单条领域写入语义分叉。
+  const affectedProjects = new Set<string>();
+  for (const [id, projectId] of existingProjects) {
+    const next = incomingProjects.get(id);
+    if (next === undefined) {
+      if (projectId) affectedProjects.add(projectId);
+    } else if (next !== projectId) {
+      if (projectId) affectedProjects.add(projectId);
+      if (next) affectedProjects.add(next);
+    }
+  }
+  for (const [id, projectId] of incomingProjects) {
+    if (!existingProjects.has(id) && projectId) affectedProjects.add(projectId);
+  }
+  const touchProject = db.prepare("UPDATE projects SET updated_at = ? WHERE id = ? AND user_id = ?");
+  for (const projectId of affectedProjects) touchProject.run(now, projectId, userId);
+  enqueueChangedAssignments(assignmentsBefore);
+}
 
 /**
  * 保存配置：按 scope 拆分写入。
@@ -450,8 +480,7 @@ export function saveUserConfigs(
   if (globalFields.length && !db.prepare("SELECT 1 FROM users WHERE id = ? AND role = 'admin'").get(userId)) {
     throw new Error("仅管理员可修改系统配置");
   }
-  db.exec("SAVEPOINT user_config_save");
-  try {
+  runInTransaction(db, "user_config_save", () => {
     // 安全告警：自定义脚本/CSS 会绕过 CSP 直接注入到所有访客页面。
     // 此处仅记录日志供运维审计；写入权限已由 POST /api/user/data 的 admin 角色门禁收口。
     if (typeof globalCfg.customHeadScripts === "string" && globalCfg.customHeadScripts.trim() !== "") {
@@ -489,9 +518,5 @@ export function saveUserConfigs(
       saveGlobalConfig(globalCfg);
       recordConfigAuditLog(userId, diffConfigChanges(current, globalCfg));
     }
-    db.exec("RELEASE user_config_save");
-  } catch (error) {
-    db.exec("ROLLBACK TO user_config_save; RELEASE user_config_save");
-    throw error;
-  }
+  });
 }

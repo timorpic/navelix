@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import os from "node:os";
-import { db } from "./db.ts";
+import { getSystemSetting, setSystemSetting } from "./system-settings.ts";
 
 const FINGERPRINT_SALT = "navelix-device-instance-fingerprint-salt-v1";
 
@@ -10,18 +10,13 @@ const FINGERPRINT_SALT = "navelix-device-instance-fingerprint-salt-v1";
  */
 function getOrGeneratePersistentSeed(): string {
   try {
-    const row = db
-      .prepare("SELECT value FROM system_settings WHERE key = 'instance_device_seed'")
-      .get() as { value: string } | undefined;
-
-    if (row?.value && row.value.trim().length > 0) {
-      return row.value.trim();
+    const existing = getSystemSetting("instance_device_seed");
+    if (existing && existing.trim().length > 0) {
+      return existing.trim();
     }
 
     const newSeed = crypto.randomBytes(32).toString("hex");
-    db.prepare(
-      "INSERT OR REPLACE INTO system_settings (key, value, updated_at) VALUES ('instance_device_seed', ?, ?)",
-    ).run(newSeed, Date.now());
+    setSystemSetting("instance_device_seed", newSeed);
     return newSeed;
   } catch {
     return "navelix-default-fallback-seed";

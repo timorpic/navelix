@@ -1,6 +1,7 @@
 "use client";
 
-import type { LinkStatus, LinkProbeInfo } from "@/hooks/use-link-status";
+import { useTranslations } from "next-intl";
+import type { LinkStatus, LinkProbeInfo } from "@/lib/link-status";
 import type { SiteLink } from "@/types";
 import LinkCard from "./link-card";
 
@@ -10,11 +11,13 @@ interface CardGridProps {
 }
 
 export default function CardGrid({ links, statuses }: CardGridProps) {
+  const tx = useTranslations();
+
   if (links.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-gray-400">
         <span className="mb-3 text-4xl">🔍</span>
-        <p className="text-sm">No links found</p>
+        <p className="text-sm">{tx("no_matching_links_1067b881")}</p>
       </div>
     );
   }

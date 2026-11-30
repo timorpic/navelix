@@ -4,6 +4,7 @@ import { captureTaskAssignments, enqueueChangedAssignments } from "./personal-te
 import { db } from "./db.ts";
 import { addDaysLocal } from "./date-utils.ts";
 import { toStoredStatus } from "./project-status.ts";
+import { runInTransaction } from "./db/transaction.ts";
 
 /**
  * 待办与项目的领域写操作（下沉自 api/todos/[id] 与 api/projects/[id] 路由）。
@@ -12,6 +13,13 @@ import { toStoredStatus } from "./project-status.ts";
  * 中途失败会留下不一致状态。事务边界属于领域不变量，不应由路由掌管
  * （与 `admin-users.ts` 同一思路）。
  */
+
+export type TodoPriority = "high" | "medium" | "low";
+
+/** 待办优先级唯一归一规则：仅 high/low 保留，其余归为 medium。 */
+export function normalizePriority(value: unknown): TodoPriority {
+  return value === "high" || value === "low" ? value : "medium";
+}
 
 export interface TodoPatchInput {
   done?: boolean | number;
@@ -22,26 +30,6 @@ export interface TodoPatchInput {
   projectId?: unknown;
   assigneeId?: unknown;
   assigneeName?: unknown;
-}
-
-/**
- * 领域写事务。
- *
- * 已在事务内时降级为 SAVEPOINT（与 v16 迁移、`saveTelegramSettings` 同一范式），
- * 让这些函数既能独占事务直接调用，也能被 `withWorkspaceRevision()` 等外层
- * 事务包裹 —— revision 校验与写入必须处于同一次写锁内。
- */
-function runInTransaction<T>(name: string, task: () => T): T {
-  const nested = db.isTransaction;
-  db.exec(nested ? `SAVEPOINT ${name}` : "BEGIN IMMEDIATE");
-  try {
-    const result = task();
-    db.exec(nested ? `RELEASE ${name}` : "COMMIT");
-    return result;
-  } catch (error) {
-    db.exec(nested ? `ROLLBACK TO ${name}; RELEASE ${name}` : "ROLLBACK");
-    throw error;
-  }
 }
 
 /**
@@ -70,7 +58,7 @@ export function updateTodoFields(id: string, userId: string, input: TodoPatchInp
   }
   if (input.priority !== undefined) {
     fields.push("priority = ?");
-    vals.push(String(input.priority));
+    vals.push(normalizePriority(input.priority));
     changed.push("priority");
   }
   if (input.dueDate !== undefined) {
@@ -104,9 +92,11 @@ export function updateTodoFields(id: string, userId: string, input: TodoPatchInp
 
   if (fields.length === 0) return [];
 
+  fields.push("updated_at = ?");
+  vals.push(Date.now());
   vals.push(id, userId);
 
-  return runInTransaction("todo_update", () => {
+  return runInTransaction(db, "todo_update", () => {
     const assignmentsBefore = captureTaskAssignments({ ownerId: userId, todoId: id });
     // 必须在 UPDATE 之前读取：更新后这一列已是新值，就拿不到「源项目」了
     const before = db
@@ -140,7 +130,7 @@ export function updateTodoFields(id: string, userId: string, input: TodoPatchInp
  * 的半删状态。
  */
 export function deleteProjectCascade(projectId: string, userId: string): void {
-  runInTransaction("project_cascade_delete", () => {
+  runInTransaction(db, "project_cascade_delete", () => {
     db.prepare("DELETE FROM user_todos WHERE project_id = ? AND user_id = ?").run(
       projectId,
       userId,
@@ -150,6 +140,19 @@ export function deleteProjectCascade(projectId: string, userId: string): void {
       userId,
     );
     writeLog({ category: "workspace", event: "project.deleted", kind: "business", actorId: userId, subjectId: projectId, details: {} });
+  });
+}
+
+/** 删除单条待办（单事务），返回标题；不存在或无权时返回 null。 */
+export function deleteTodo(id: string, userId: string): string | null {
+  return runInTransaction(db, "todo_delete", () => {
+    const row = db
+      .prepare("SELECT title FROM user_todos WHERE id = ? AND user_id = ?")
+      .get(id, userId) as { title: string } | undefined;
+    if (!row) return null;
+    db.prepare("DELETE FROM user_todos WHERE id = ? AND user_id = ?").run(id, userId);
+    writeLog({ category: "workspace", event: "todo.deleted", kind: "business", actorId: userId, subjectId: id, details: {} });
+    return row.title;
   });
 }
 
@@ -173,7 +176,7 @@ export function syncProjectMilestones(
   userId: string,
   todos: ProjectMilestoneInput[],
 ): void {
-  runInTransaction("project_milestones_sync", () => {
+  runInTransaction(db, "project_milestones_sync", () => {
     const assignmentsBefore = captureTaskAssignments({ ownerId: userId });
     syncProjectMilestonesInTransaction(projectId, userId, todos);
     enqueueChangedAssignments(assignmentsBefore);
@@ -302,7 +305,7 @@ export function rolloverOverdueTodos(
     return { count: 0, mode };
   }
 
-  runInTransaction("todos_rollover", () => {
+  runInTransaction(db, "todos_rollover", () => {
     const updateStmt = db.prepare(
       "UPDATE user_todos SET due_date = ? WHERE id = ? AND user_id = ?",
     );
@@ -350,21 +353,21 @@ export interface CreateTodoInput {
 export function createTodo(userId: string, input: CreateTodoInput): string {
   const id = `todo-${randomUUID()}`;
   const title = String(input.title || "").trim();
-  const priority =
-    input.priority === "high" || input.priority === "low" ? input.priority : "medium";
+  const priority = normalizePriority(input.priority);
   const dueDate = input.dueDate ? String(input.dueDate).slice(0, 10) : "";
   const projectId = input.projectId ? String(input.projectId).trim() : "";
   const assigneeId = input.assigneeId ? String(input.assigneeId).trim() : "";
   const assigneeName = input.assigneeName ? String(input.assigneeName).trim() : "";
 
-  runInTransaction("todo_create", () => {
+  runInTransaction(db, "todo_create", () => {
     const assignmentsBefore = captureTaskAssignments({ ownerId: userId });
+    const now = Date.now();
     // sort_order 用子查询在 INSERT 内一次性取得，避免 MAX+1 与插入分两步
     db.prepare(
       `INSERT INTO user_todos (
-        id, user_id, title, priority, done, due_date, project_id, assigned_to, assignee_id, assignee_name, created_at, sort_order
+        id, user_id, title, priority, done, due_date, project_id, assigned_to, assignee_id, assignee_name, created_at, updated_at, sort_order
       ) VALUES (
-        ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?,
+        ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?,
         (SELECT COALESCE(MAX(sort_order), -1) + 1 FROM user_todos WHERE user_id = ? AND done = 0)
       )`,
     ).run(
@@ -378,7 +381,8 @@ export function createTodo(userId: string, input: CreateTodoInput): string {
       assigneeId,
       assigneeId,
       assigneeName,
-      Date.now(),
+      now,
+      now,
       userId,
     );
 
@@ -432,7 +436,7 @@ export function createProject(userId: string, input: CreateProjectInput): Create
 
   let sortOrder = 0;
 
-  runInTransaction("project_create", () => {
+  runInTransaction(db, "project_create", () => {
     const assignmentsBefore = captureTaskAssignments({ ownerId: userId });
     const maxSort = db
       .prepare("SELECT COALESCE(MAX(sort_order), -1) AS m FROM projects WHERE user_id = ?")
@@ -524,7 +528,7 @@ export function updateProject(projectId: string, userId: string, input: ProjectP
   }
   if (input.color !== undefined || input.statusColor !== undefined) {
     fields.push("status_color = ?");
-    vals.push(String(input.color || input.statusColor).trim());
+    vals.push(String(input.color || input.statusColor || "").trim());
   }
   if (input.url !== undefined) {
     fields.push("url = ?");
@@ -540,7 +544,7 @@ export function updateProject(projectId: string, userId: string, input: ProjectP
   vals.push(Date.now());
   vals.push(projectId, userId);
 
-  runInTransaction("project_update", () => {
+  runInTransaction(db, "project_update", () => {
     const assignmentsBefore = captureTaskAssignments({ ownerId: userId });
     db.prepare(`UPDATE projects SET ${fields.join(", ")} WHERE id = ? AND user_id = ?`).run(
       ...vals,

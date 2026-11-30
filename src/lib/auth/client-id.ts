@@ -6,9 +6,10 @@
 // 攻击者每次请求换一个值即可获得全新的限流桶，使登录锁定与失败告警同时失效。
 // 未声明信任代理时退化为常量 "direct-client"，登录路由会再叠加用户名作为
 // 二级 key（见 api/auth/login/route.ts），因此按账号的锁定依然有效。
+import { trustProxyEnabled } from "../env.ts";
+
 export function getClientId(req: Request): string {
-  const trustProxy =
-    process.env.TRUST_PROXY === "true" || process.env.TRUST_PROXY === "1";
+  const trustProxy = trustProxyEnabled();
   if (trustProxy) {
     const fwd = req.headers.get("x-forwarded-for");
     if (fwd) return fwd.split(",")[0].trim();

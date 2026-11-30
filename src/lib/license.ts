@@ -1,25 +1,18 @@
 import crypto from "node:crypto";
 import { licenseSeatLimit } from "./license-seats.ts";
+import { enabledAccountCount } from "./account-count.ts";
 import { db } from "./db.ts";
+import { deleteSystemSetting, getSystemSetting, setSystemSetting } from "./system-settings.ts";
 import { getMachineFingerprint } from "./fingerprint.ts";
 import { getOfficialEELicenseKey, isEEAvailable } from "./ee-bridge/index.ts";
 // 公钥常量本体在零依赖模块中：ee/index.ts 必须从这里取，原因见该文件顶部注释。
 // 此处 re-export 以保持既有导入路径（`../license.ts`）不变。
 import { OFFICIAL_PUBLIC_KEY as PUBLIC_KEY } from "./license-public-key.ts";
+import type { LicensePayload } from "./license-types.ts";
+import { runInTransaction } from "./db/transaction.ts";
 
 export { OFFICIAL_PUBLIC_KEY } from "./license-public-key.ts";
-
-export interface LicensePayload {
-  licenseId: string;
-  customer: string;
-  email: string;
-  plan: "pro_lifetime" | "pro_annual" | "team_enterprise";
-  features: string[]; // e.g. ["brand_customization", "custom_code_injection", "s3_backup", "all"]
-  issuedAt: number;
-  expiresAt: number; // 0 表示终身买断永久有效 (Lifetime)
-  maxSeats?: number;
-  fingerprint?: string; // 绑定的机器/安装指纹 (可选，"*" 或留空表示不限制指纹)
-}
+export type { LicensePayload } from "./license-types.ts";
 
 export interface LicenseVerificationResult {
   valid: boolean;
@@ -175,10 +168,7 @@ export function getStoredLicenseKey(): string {
   }
 
   try {
-    const row = db
-      .prepare("SELECT value FROM system_settings WHERE key = 'license_key'")
-      .get() as { value: string } | undefined;
-    return row?.value?.trim() || "";
+    return getSystemSetting("license_key")?.trim() || "";
   } catch {
     return "";
   }
@@ -251,30 +241,20 @@ export function saveLicenseKey(key: string): LicenseVerificationResult {
   if (process.env.NAVELIX_LICENSE_KEY?.trim()) {
     return { valid: false, error: "当前授权由环境变量管理，请先移除 NAVELIX_LICENSE_KEY 再切换授权" };
   }
-  db.exec("SAVEPOINT license_activation");
-  try {
+  return runInTransaction(db, "license_activation", () => {
     const limit = licenseSeatLimit(res.payload!);
-    const used = (db.prepare("SELECT COUNT(*) AS count FROM users WHERE disabled = 0").get() as { count: number }).count;
+    const used = enabledAccountCount();
     if (used > limit) {
-      db.exec("ROLLBACK TO license_activation; RELEASE license_activation");
       return { valid: false, error: `当前已启用 ${used} 个账号，新授权最多支持 ${limit} 个。请先禁用至少 ${used - limit} 个账号，再切换授权。` };
     }
-    db.prepare(`
-      INSERT INTO system_settings (key, value, updated_at)
-      VALUES ('license_key', ?, ?)
-      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
-    `).run(trimmed, Date.now());
-    db.exec("RELEASE license_activation");
+    setSystemSetting("license_key", trimmed);
     return res;
-  } catch (error) {
-    db.exec("ROLLBACK TO license_activation; RELEASE license_activation");
-    throw error;
-  }
+  });
 }
 
 /**
  * 移除当前系统中存储的 License Key
  */
 export function removeLicenseKey(): void {
-  db.prepare("DELETE FROM system_settings WHERE key = 'license_key'").run();
+  deleteSystemSetting("license_key");
 }

@@ -3,12 +3,8 @@ import { initSchema } from "./db/schema.ts";
 import { runMigrations } from "./migrations/index.ts";
 import { applyEEGateToConfig } from "./ee-gate.ts";
 import { mapUserConfigRow, USER_CONFIG_MAPPED_COLUMNS, isGlobalScoped } from "./user-config-columns.ts";
-
-const RESTORE_TABLES = [
-  "users", "user_configs", "user_notification_settings", "user_categories", "user_links",
-  "user_category_subscriptions", "projects", "user_todos", "api_tokens", "notifications",
-  "system_settings", "telegram_deliveries",
-] as const;
+import { RESTORE_TABLES } from "./db/tables.ts";
+import { runInTransaction } from "./db/transaction.ts";
 
 /** Upgrade the temporary snapshot first; restore all scoped settings atomically. */
 export function restoreDatabaseSnapshot(db: DatabaseSync, snapshotPath: string): void {
@@ -23,7 +19,7 @@ export function restoreDatabaseSnapshot(db: DatabaseSync, snapshotPath: string):
   } finally { snapshot.close(); }
   db.prepare("ATTACH DATABASE ? AS config_restore").run(snapshotPath);
   try {
-    db.exec("BEGIN IMMEDIATE");
+    runInTransaction(db, "config_restore", () => {
     // Clear children before parents. Sessions are invalidated by the users cascade.
     for (const table of [...RESTORE_TABLES].reverse()) db.exec(`DELETE FROM main.${table}`);
     for (const table of RESTORE_TABLES) {
@@ -42,8 +38,6 @@ export function restoreDatabaseSnapshot(db: DatabaseSync, snapshotPath: string):
       const value = config[col.configKey];
       db.prepare("UPDATE system_settings SET value = ?, updated_at = ? WHERE key = ?").run(typeof value === "boolean" ? String(Number(value)) : String(value ?? ""), Date.now(), col.column);
     }
-    db.exec("COMMIT");
-  } catch (error) {
-    db.exec("ROLLBACK"); throw error;
+    });
   } finally { db.exec("DETACH DATABASE config_restore"); }
 }

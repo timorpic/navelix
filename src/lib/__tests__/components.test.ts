@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 import { setupDom, teardownDom, loadTsx } from "./helpers/tsx-loader.ts";
-import { render, getByText, query, queryAll, click, cleanup } from "./helpers/render.ts";
+import { render, getByText, query, queryAll, click, cleanup, withAct } from "./helpers/render.ts";
 
 /**
  * 展示组件渲染测试。
@@ -62,6 +62,24 @@ describe("Overlay", () => {
     assert.equal(root.children.length, 1);
     assert.equal(root.children[0].tagName, "SECTION");
     assert.ok((root.children[0] as HTMLElement).className.includes("panel"));
+    r.unmount();
+  });
+
+  it("提供 onClose 时支持 Escape 与点击遮罩关闭，点击面板不关闭", () => {
+    const { createElement } = require("react") as typeof import("react");
+    let closed = 0;
+    const panel = createElement("section", { className: "panel" }, "面板");
+    const r = render(Overlay, { children: panel, onClose: () => closed++ });
+    const root = query("div.fixed.inset-0")!;
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    assert.equal(closed, 1);
+    withAct(() => root.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })));
+    click(root);
+    assert.equal(closed, 2);
+    withAct(() => query("section.panel")!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })));
+    click(root);
+    assert.equal(closed, 2, "drag from panel to backdrop must not close");
     r.unmount();
   });
 });

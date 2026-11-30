@@ -8,7 +8,7 @@ import {
   GLOBAL_SCOPE_CONFIG_KEYS,
   mapUserConfigRow,
 } from "./user-config-columns.ts";
-import { setSystemSetting } from "./system-settings.ts";
+import { getSystemSettings, setSystemSetting } from "./system-settings.ts";
 
 /** 系统配置独立存储于 system_settings，不依赖用户生命周期。 */
 const SECRET_CONFIG_KEYS = new Set(["aiApiKey", "weatherApiKey"]);
@@ -19,7 +19,7 @@ const SECRET_FLAG: Record<string, string> = {
 /** 返回兼容现有服务端消费者的 snake_case 行，仅包含系统字段。 */
 export function getGlobalConfigRow(): Record<string, unknown> {
   const row: Record<string, unknown> = {};
-  const settings = new Map((db.prepare("SELECT key, value FROM system_settings").all() as { key: string; value: string }[]).map(setting => [setting.key, setting.value]));
+  const settings = new Map(Object.entries(getSystemSettings()));
   for (const col of USER_CONFIG_MAPPED_COLUMNS.filter(isGlobalScoped)) {
     const value = settings.get(col.column) ?? col.configDefault ?? "";
     row[col.column] = col.kind === "bool" ? Number(value === true || value === 1 || value === "1")

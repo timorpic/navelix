@@ -21,7 +21,7 @@ export default function IcalExportModal({
   if (!open) return null;
 
   return (
-    <Overlay>
+    <Overlay onClose={onClose}>
       <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-xl border border-gray-100 dark:border-slate-800 space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-black text-gray-900 dark:text-white flex items-center gap-2">

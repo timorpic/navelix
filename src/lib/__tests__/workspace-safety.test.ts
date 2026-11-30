@@ -19,11 +19,13 @@ describe("workspace isolation regressions", () => {
     }
     assert.equal(resolveTodoOwner("same", a), a);
     assert.equal(resolveTodoOwner("same", a, b), null);
+    const bProjectBefore = db.prepare("SELECT updated_at FROM projects WHERE id='shared-id' AND user_id=?").get(b)?.updated_at as number;
+    assert.ok(bProjectBefore > 0, "bulk save touches only its own project");
     updateTodoFields("same", a, { done: true });
     assert.equal(db.prepare("SELECT done FROM user_todos WHERE id='same' AND user_id=?").get(b)?.done, 0);
-    assert.equal(db.prepare("SELECT updated_at FROM projects WHERE id='shared-id' AND user_id=?").get(b)?.updated_at, 0);
+    assert.equal(db.prepare("SELECT updated_at FROM projects WHERE id='shared-id' AND user_id=?").get(b)?.updated_at, bProjectBefore);
     createTodo(a, { title: "touch only own project", projectId: "shared-id" });
-    assert.equal(db.prepare("SELECT updated_at FROM projects WHERE id='shared-id' AND user_id=?").get(b)?.updated_at, 0);
+    assert.equal(db.prepare("SELECT updated_at FROM projects WHERE id='shared-id' AND user_id=?").get(b)?.updated_at, bProjectBefore);
   });
   it("uses the same delegated task query for Provider and API; milestone assignees can resolve ownership", () => {
     const project = createProject(a, { name: "Delegation", todos: [{ title: "milestone", assigneeId: b }] });

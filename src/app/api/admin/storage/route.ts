@@ -7,6 +7,7 @@ import path from "node:path";
 import fs from "node:fs";
 import { requireAdmin } from "@/lib/auth";
 import { canAccessFeature } from "@/lib/license";
+import { LICENSE_FEATURES } from "@/lib/license-types";
 import { isEEAvailable, CE_PRO_MESSAGE } from "@/lib/ee-bridge";
 import { resolveDataDir } from "@/lib/data-dir";
 import {
@@ -21,6 +22,7 @@ import {
 import { performDatabaseBackup } from "@/lib/db-backup";
 import { db } from "@/lib/db";
 import { recordAuditLog } from "@/lib/audit";
+import { readJsonBody, DEFAULT_JSON_BODY_LIMIT } from "@/lib/request-body";
 
 async function GETHandler() {
   const user = await requireAdmin();
@@ -28,7 +30,7 @@ async function GETHandler() {
     return localizedJson({ error: "需要管理员权限" }, { status: 403 });
   }
 
-  const isPro = isEEAvailable() && canAccessFeature("s3_backup");
+  const isPro = isEEAvailable() && canAccessFeature(LICENSE_FEATURES.s3Backup);
   const cfg = getCloudStorageConfig();
 
   // 敏感字段掩码脱敏
@@ -54,16 +56,13 @@ async function POSTHandler(req: NextRequest) {
     return localizedJson({ error: CE_PRO_MESSAGE }, { status: 403 });
   }
 
-  if (!canAccessFeature("s3_backup")) {
+  if (!canAccessFeature(LICENSE_FEATURES.s3Backup)) {
     return localizedJson({ error: "异地云备份与还原为 Navelix Pro 专享功能，请先激活商业许可证" }, { status: 403 });
   }
 
-  let body: Partial<CloudStorageConfig>;
-  try {
-    body = await req.json();
-  } catch {
-    return localizedJson({ error: "无效的请求数据" }, { status: 400 });
-  }
+  const parsed = await readJsonBody(req, DEFAULT_JSON_BODY_LIMIT);
+  if (!parsed.ok) return localizedJson({ error: parsed.error.message }, { status: parsed.error.status });
+  const body = parsed.value as Partial<CloudStorageConfig>;
 
   const existing = getCloudStorageConfig();
   const nextConfig: CloudStorageConfig = {
@@ -87,7 +86,6 @@ async function POSTHandler(req: NextRequest) {
         ? body.webdavPassword.trim()
         : existing.webdavPassword || "",
     autoBackupDaily: Boolean(body.autoBackupDaily),
-    keepCopies: typeof body.keepCopies === "number" ? body.keepCopies : 7,
     encryptionPassphrase:
       body.encryptionPassphrase && !body.encryptionPassphrase.includes("••")
         ? body.encryptionPassphrase.trim()
@@ -117,16 +115,13 @@ async function PUTHandler(req: NextRequest) {
     return localizedJson({ error: CE_PRO_MESSAGE }, { status: 403 });
   }
 
-  if (!canAccessFeature("s3_backup")) {
+  if (!canAccessFeature(LICENSE_FEATURES.s3Backup)) {
     return localizedJson({ error: "异地云备份与还原为 Navelix Pro 专享功能，请先激活商业许可证" }, { status: 403 });
   }
 
-  let body: { action?: string; fileName?: string; tempConfig?: Partial<CloudStorageConfig> };
-  try {
-    body = await req.json();
-  } catch {
-    return localizedJson({ error: "无效的请求格式" }, { status: 400 });
-  }
+  const parsed = await readJsonBody(req, DEFAULT_JSON_BODY_LIMIT);
+  if (!parsed.ok) return localizedJson({ error: parsed.error.message }, { status: parsed.error.status });
+  const body = parsed.value as { action?: string; fileName?: string; tempConfig?: Partial<CloudStorageConfig> };
 
   const { action, fileName, tempConfig } = body;
   const cfg = getCloudStorageConfig();
@@ -158,7 +153,7 @@ async function PUTHandler(req: NextRequest) {
     const uploadRes = await uploadBackupToStorage(effectiveConfig, localBackupPath, snapshotFileName);
 
     if (!uploadRes.success) {
-      return localizedJson({ error: `上传至云端失败: ${uploadRes.error}` }, { status: 500 });
+      return localizedJson({ error: `上传至云端失败: ${uploadRes.error}`, code: "CLOUD_UPLOAD_FAILED" }, { status: 500 });
     }
 
     recordAuditLog({
@@ -195,7 +190,7 @@ async function PUTHandler(req: NextRequest) {
 
     const dlRes = await downloadBackupFromStorage(effectiveConfig, fileName, tempFile);
     if (!dlRes.success) {
-      return localizedJson({ error: `从云端拉取快照失败: ${dlRes.error}` }, { status: 500 });
+      return localizedJson({ error: `从云端拉取快照失败: ${dlRes.error}`, code: "CLOUD_DOWNLOAD_FAILED" }, { status: 500 });
     }
 
     // 执行安全还原：先对当前库做回滚保护快照
@@ -235,7 +230,7 @@ async function PUTHandler(req: NextRequest) {
       });
     } catch (err) {
       return localizedJson(
-        { error: `还原数据库异常: ${err instanceof Error ? err.message : String(err)}` },
+        { error: `还原数据库异常: ${err instanceof Error ? err.message : String(err)}`, code: "CLOUD_RESTORE_FAILED" },
         { status: 500 },
       );
     }

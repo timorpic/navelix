@@ -70,3 +70,6 @@ IDEA.md
 # 仅忽略客户端临时缓存；共享技能和正式文档必须可跟踪。
 /.agents/cache/
 /.agents/tmp/
+
+# ── Local Git Worktrees ──
+/.claude/worktrees/

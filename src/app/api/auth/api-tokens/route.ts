@@ -2,6 +2,7 @@ import { withRequestLogging } from "@/lib/logging/request";
 import { localizedJson } from "@/lib/localized-json";
 import { getSessionUser } from "@/lib/auth";
 import { issueApiToken, listApiTokens, revokeApiToken } from "@/lib/auth/api-tokens";
+import { readJsonBody, SMALL_JSON_BODY_LIMIT } from "@/lib/request-body";
 
 // GET /api/auth/api-tokens - 获取用户的 API Token 列表
 async function GETHandler() {
@@ -20,7 +21,9 @@ async function POSTHandler(req: Request) {
     return localizedJson({ error: "未登录" }, { status: 401 });
   }
 
-  const body = await req.json().catch(() => null);
+  const parsed = await readJsonBody(req, SMALL_JSON_BODY_LIMIT, null);
+  if (!parsed.ok) return localizedJson({ error: parsed.error.message }, { status: parsed.error.status });
+  const body = parsed.value as { name?: unknown } | null;
   const name = String(body?.name || "默认 API 密钥").trim();
 
   if (!name) {
@@ -46,7 +49,9 @@ async function DELETEHandler(req: Request) {
     return localizedJson({ error: "未登录" }, { status: 401 });
   }
 
-  const body = await req.json().catch(() => null);
+  const parsed = await readJsonBody(req, SMALL_JSON_BODY_LIMIT, null);
+  if (!parsed.ok) return localizedJson({ error: parsed.error.message }, { status: parsed.error.status });
+  const body = parsed.value as { id?: unknown } | null;
   const tokenId = body?.id;
 
   if (!tokenId) {

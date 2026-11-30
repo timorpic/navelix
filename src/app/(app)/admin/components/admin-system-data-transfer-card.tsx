@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import React, { useRef } from "react";
 import SunPanelImportResult from "@/components/sun-panel-import-result";
 import type { UseAdminDataTransferResult } from "@/hooks/use-admin-data-transfer";
+import Card from "@/components/card";
 
 /**
  * 「系统运维与安全」Tab 的块 6：📦 个人数据导入导出。
@@ -24,7 +25,7 @@ export default function AdminSystemDataTransferCard({
   const sunPanelFileRef = useRef<HTMLInputElement>(null);
 
   return (
-    <div className="bg-white dark:bg-slate-800/90 rounded-2xl p-6 border border-gray-100 dark:border-slate-700 shadow-2xs space-y-4 transition-colors">
+    <Card>
       <div>
         <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-1.5">
           <span>📦</span>
@@ -138,6 +139,6 @@ export default function AdminSystemDataTransferCard({
             {tx("choose_navelix_json_e7140520")}</button>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

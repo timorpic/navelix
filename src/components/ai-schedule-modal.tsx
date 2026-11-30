@@ -48,7 +48,7 @@ export default function AiScheduleModal({
   if (!open) return null;
 
   return (
-    <Overlay>
+    <Overlay onClose={onClose}>
       <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-xl border border-gray-100 dark:border-slate-800 space-y-4 max-h-[85vh] flex flex-col">
         <div className="flex items-center justify-between pb-2 border-b border-gray-100 dark:border-slate-800">
           <div className="flex items-center gap-2">

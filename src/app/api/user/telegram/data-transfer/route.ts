@@ -4,6 +4,7 @@ import { NextRequest } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { checkCSRF } from "@/lib/csrf";
 import { sendUserTelegramNotification } from "@/lib/telegram";
+import { readJsonBody, SMALL_JSON_BODY_LIMIT } from "@/lib/request-body";
 
 /** Browser export completion; no caller-supplied message, channel or recipient accepted. */
 async function POSTHandler(req: NextRequest) {
@@ -12,7 +13,9 @@ async function POSTHandler(req: NextRequest) {
   const csrf = checkCSRF(req);
   if (!csrf.success) return localizedJson({ error: csrf.error }, { status: csrf.status || 403 });
   try {
-    const input: unknown = await req.json();
+    const parsed = await readJsonBody(req, SMALL_JSON_BODY_LIMIT);
+    if (!parsed.ok) return localizedJson({ error: parsed.error.message }, { status: parsed.error.status });
+    const input: unknown = parsed.value;
     if (!input || typeof input !== "object" || Array.isArray(input) ||
       Object.keys(input).some(key => key !== "action") || !("action" in input) || input.action !== "export") {
       return localizedJson({ error: "无效操作" }, { status: 400 });

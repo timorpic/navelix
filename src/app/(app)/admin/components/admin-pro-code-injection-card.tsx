@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useNavelixConfig } from "@/context/navelix-context";
+import Badge from "@/components/badge";
 import type { LicenseStatus } from "@/lib/admin-pro";
 
 /**
@@ -31,11 +32,9 @@ export default function AdminProCodeInjectionCard({
             {tx("add_umami_google_analytics_baidu_analytics_or_cu_030aa763")}</p>
         </div>
         {licenseStatus.isPro ? (
-          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 shrink-0">
-            {tx("unlocked_b9d9fa83")}</span>
+          <Badge tone="success">{tx("unlocked_b9d9fa83")}</Badge>
         ) : (
-          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-200 dark:border-amber-800 shrink-0">
-            {tx("pro_feature_d54ea328")}</span>
+          <Badge tone="warning">{tx("pro_feature_d54ea328")}</Badge>
         )}
       </div>
 

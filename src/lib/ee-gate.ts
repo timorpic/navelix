@@ -1,5 +1,6 @@
 import type { SystemConfig } from "@/types";
 import { canAccessFeature } from "./license.ts";
+import { LICENSE_FEATURES } from "./license-types.ts";
 import { isEEAvailable } from "./ee-bridge/index.ts";
 import { DEFAULT_SITE_TITLE } from "./constants.ts";
 
@@ -31,9 +32,9 @@ export interface ProFeatureFlags {
 export function getProFeatureFlags(): ProFeatureFlags {
   const ee = isEEAvailable();
   return {
-    hasCodeInject: ee && canAccessFeature("custom_code_injection"),
-    hasBrandCustom: ee && canAccessFeature("brand_customization"),
-    hasProbes: ee && canAccessFeature("link_status_monitor"),
+    hasCodeInject: ee && canAccessFeature(LICENSE_FEATURES.customCodeInjection),
+    hasBrandCustom: ee && canAccessFeature(LICENSE_FEATURES.brandCustomization),
+    hasProbes: ee && canAccessFeature(LICENSE_FEATURES.linkStatusMonitor),
   };
 }
 

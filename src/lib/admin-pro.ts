@@ -7,6 +7,7 @@
  * `@/hooks/use-admin-license` 与 `@/hooks/use-admin-cloud-storage`。
  */
 
+import type { LicensePayload } from "./license-types.ts";
 import type {
   CloudStorageConfig,
   RemoteBackupItem,
@@ -16,17 +17,6 @@ import type {
 // ═══════════════════════════════════════════════════════════════
 // License 商业授权
 // ═══════════════════════════════════════════════════════════════
-
-export interface LicensePayload {
-  licenseId: string;
-  customer: string;
-  email: string;
-  plan: string;
-  features: string[];
-  expiresAt: number;
-  maxSeats?: number;
-  fingerprint?: string;
-}
 
 export interface LicenseStatus {
   seats?: { used: number; limit: number };
@@ -131,7 +121,6 @@ export const DEFAULT_CLOUD_STORAGE_CONFIG: CloudStorageConfig = {
   webdavUsername: "",
   webdavPassword: "",
   autoBackupDaily: true,
-  keepCopies: 7,
 };
 
 /** 解析 GET /api/admin/storage 的响应（敏感字段已由服务端掩码）；非对象响应视为无效。 */

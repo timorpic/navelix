@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import type { UseAdminTelegramSettingsResult } from "@/hooks/use-admin-telegram-settings";
+import Card from "@/components/card";
 
 /**
  * 「个人账号与安全」Tab 的卡片 5：📮 Telegram 通知配置。
@@ -19,7 +20,7 @@ export default function AdminProfileTelegramCard({
 }) {
   const tx = useTranslations();
   return (
-    <div className="bg-white dark:bg-slate-800/90 rounded-2xl p-6 border border-gray-100 dark:border-slate-700 shadow-2xs space-y-4 transition-colors">
+    <Card>
       <div>
         <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-1.5">
           <span>📮</span>
@@ -183,6 +184,6 @@ export default function AdminProfileTelegramCard({
             {tx("create_a_bot_with_botfather_to_get_a_token_ask_u_19b4615a")}</p>
         )}
       </div>
-    </div>
+    </Card>
   );
 }

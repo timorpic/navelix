@@ -34,6 +34,28 @@ export async function pushNotification(
   }
 }
 
+export interface NotificationListResult {
+  notifications: NotificationItem[];
+  unreadCount: number;
+}
+
+/** 读取当前用户的通知列表与未读数。 */
+export async function listNotifications(): Promise<NotificationListResult> {
+  const response = await fetch("/api/notifications");
+  if (!response.ok) throw new Error("Load notifications failed");
+  const data = await response.json();
+  return {
+    notifications: Array.isArray(data?.notifications) ? data.notifications : [],
+    unreadCount: Number.isInteger(data?.unreadCount) ? data.unreadCount : 0,
+  };
+}
+
+/** 将当前用户全部通知标记为已读。 */
+export async function markAllNotificationsRead(): Promise<void> {
+  const response = await fetch("/api/notifications/read", { method: "POST" });
+  if (!response.ok) throw new Error("Mark notifications read failed");
+}
+
 export async function deleteNotificationRecords(id?: string): Promise<void> {
   const response = await fetch(id === undefined ? "/api/notifications" : `/api/notifications/${encodeURIComponent(id)}`, { method: "DELETE" });
   if (!response.ok) throw new Error("Delete notification failed");

@@ -1,5 +1,11 @@
 import { USER_CONFIG_MAPPED_COLUMNS, isGlobalScoped } from "./user-config-columns.ts";
+import { LINK_USAGE_KEY } from "./link-usage.ts";
+import { stripConfigSecrets } from "./config-secrets.ts";
+import { FOCUS_TRACKER_KEY } from "./focus-stats.ts";
 import type { Category, SiteLink, SystemConfig } from "@/types";
+
+export { LINK_USAGE_KEY } from "./link-usage.ts";
+export { FOCUS_TRACKER_KEY } from "./focus-stats.ts";
 
 /**
  * 「系统运维与安全」Tab（`admin-system-tab.tsx`，原 928 行）的纯逻辑。
@@ -33,6 +39,7 @@ export interface UpdateCheckResult {
   remote: UpdateCheckRemote | null;
   updateAvailable: boolean | null;
   error: string | null;
+  code?: string;
 }
 
 /** 服务端未回传版本号时展示的内置默认版本。由 scripts/sync-version.mjs 同步。 */
@@ -100,9 +107,7 @@ export function parseCachePurgeResult(resOk: boolean, data: unknown): CachePurge
 
 // ── 全量 JSON 备份导出 / 导入（块 6：📦 配置与数据导入导出）──
 
-export const FOCUS_TRACKER_KEY = "navelix.focus.tracker.v1";
 export const QUICK_NOTES_KEY = "navelix.quick.notes";
-export const LINK_USAGE_KEY = "navelix.link.usage";
 
 /** 导出文件里携带的浏览器本地数据段（结构未知，原样透传）。 */
 export interface LocalBackupState {
@@ -122,20 +127,7 @@ export interface FullExportPayload {
   localStorageData: LocalBackupState;
 }
 
-/**
- * 复制配置并剔除两个明文密钥字段。
- * 导出与导入共用同一份剔除规则（导入方自带密钥不应覆盖当前配置）。
- */
-export function stripConfigSecrets<T>(config: T): T {
-  const safe = { ...(config as Record<string, unknown>) };
-  delete safe.aiApiKey;
-  delete safe.weatherApiKey;
-  delete safe.ai_api_key;
-  delete safe.weather_api_key;
-  delete safe.botToken;
-  delete safe.telegram_bot_token;
-  return safe as T;
-}
+export { stripConfigSecrets } from "./config-secrets.ts";
 
 /** Personal JSON backups never include site settings, derived secret flags or notification credentials. */
 export function personalBackupConfig(input: unknown): Partial<SystemConfig> {

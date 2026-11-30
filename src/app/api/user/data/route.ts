@@ -18,6 +18,7 @@ import {
 import { emitUserEvent } from "@/lib/events";
 import { getProFeatureFlags } from "@/lib/ee-gate";
 import { getWorkspaceRevision, requireWorkspaceRevision, WorkspaceConflictError } from "@/lib/workspace-revision";
+import { readJsonBody, LARGE_JSON_BODY_LIMIT } from "@/lib/request-body";
 import { GLOBAL_SCOPE_CONFIG_KEYS } from "@/lib/user-config-columns";
 
 // GET /api/user/data - Fetch categories, links, and config for current logged-in user
@@ -50,7 +51,17 @@ async function POSTHandler(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
+    const parsed = await readJsonBody(req, LARGE_JSON_BODY_LIMIT);
+    if (!parsed.ok) return localizedJson({ error: parsed.error.message }, { status: parsed.error.status });
+    const body = parsed.value as {
+      config?: Record<string, unknown>;
+      dataTransferAction?: unknown;
+      expectedRevision?: unknown;
+      categories?: Parameters<typeof saveUserCategories>[1];
+      links?: Parameters<typeof saveUserLinks>[1];
+      projects?: Parameters<typeof saveUserProjects>[1];
+      todos?: Parameters<typeof saveUserTodos>[1];
+    };
     if (body.config !== undefined) {
       try { validateConfigPatch(body.config); }
       catch (error) { return localizedJson({ error: error instanceof Error ? error.message : "配置无效" }, { status: 400 }); }

@@ -9,6 +9,7 @@ import {
   withWorkspaceRevision,
   WorkspaceConflictError,
 } from "@/lib/workspace-revision";
+import { readJsonBody, SMALL_JSON_BODY_LIMIT } from "@/lib/request-body";
 
 async function POSTHandler(req: NextRequest) {
   const user = await getSessionUser();
@@ -17,7 +18,9 @@ async function POSTHandler(req: NextRequest) {
   }
 
   try {
-    const body = await req.json().catch(() => ({}));
+    const parsed = await readJsonBody(req, SMALL_JSON_BODY_LIMIT, {});
+    if (!parsed.ok) return localizedJson({ error: parsed.error.message }, { status: parsed.error.status });
+    const body = parsed.value as Record<string, unknown>;
     const action = body.action === "week" ? "week" : "today";
     // 优先采用客户端浏览器计算好的本地日期，兜底按 Asia/Shanghai 取时区安全值
     const todayStr = /^\d{4}-\d{2}-\d{2}$/.test(String(body.today || ""))

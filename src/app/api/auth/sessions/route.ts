@@ -8,6 +8,7 @@ import {
   revokeSession,
 } from "@/lib/auth/sessions";
 import { simpleRateLimit } from "@/lib/rate-limit";
+import { readJsonBody, SMALL_JSON_BODY_LIMIT } from "@/lib/request-body";
 
 export type { SessionItem } from "@/lib/auth/sessions";
 
@@ -39,7 +40,9 @@ async function DELETEHandler(req: Request) {
   }
 
   const currentHash = await currentSessionHash();
-  const body = await req.json().catch(() => null);
+  const parsed = await readJsonBody(req, SMALL_JSON_BODY_LIMIT, null);
+  if (!parsed.ok) return localizedJson({ error: parsed.error.message }, { status: parsed.error.status });
+  const body = parsed.value as { action?: unknown; tokenHash?: unknown } | null;
   const action = body?.action;
   const targetTokenHash = body?.tokenHash;
 

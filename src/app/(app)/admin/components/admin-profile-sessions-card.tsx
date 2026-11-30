@@ -4,6 +4,7 @@ import { useLocale } from "next-intl";
 import { useTranslations } from "next-intl";
 import { sessionLabel } from "@/lib/admin-profile";
 import type { UseAdminProfileAccountResult } from "@/hooks/use-admin-profile-account";
+import Card from "@/components/card";
 
 /**
  * 「个人账号与安全」Tab 的卡片 4：🛡️ 已登录设备管理。
@@ -19,7 +20,7 @@ export default function AdminProfileSessionsCard({
   const locale = useLocale();
   const tx = useTranslations();
   return (
-    <div className="bg-white dark:bg-slate-800/90 rounded-2xl p-6 border border-gray-100 dark:border-slate-700 shadow-2xs space-y-4 transition-colors">
+    <Card>
       <div className="flex items-center justify-between gap-2">
         <div>
           <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-1.5">
@@ -80,6 +81,6 @@ export default function AdminProfileSessionsCard({
           ))
         )}
       </div>
-    </div>
+    </Card>
   );
 }

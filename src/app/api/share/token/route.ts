@@ -4,6 +4,7 @@ import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { createShareToken } from "@/lib/share";
+import { readJsonBody, SMALL_JSON_BODY_LIMIT } from "@/lib/request-body";
 
 async function POSTHandler(req: NextRequest) {
   const user = await getSessionUser();
@@ -11,12 +12,9 @@ async function POSTHandler(req: NextRequest) {
     return localizedJson({ error: "未登录" }, { status: 401 });
   }
 
-  let body: { type?: unknown; id?: unknown; days?: unknown };
-  try {
-    body = await req.json();
-  } catch {
-    return localizedJson({ error: "请求体格式错误" }, { status: 400 });
-  }
+  const parsed = await readJsonBody(req, SMALL_JSON_BODY_LIMIT);
+  if (!parsed.ok) return localizedJson({ error: parsed.error.message }, { status: parsed.error.status });
+  const body = parsed.value as { type?: unknown; id?: unknown; days?: unknown };
 
   const type = body.type === "project" ? "project" : "category";
   const id = typeof body.id === "string" ? body.id.trim() : "";

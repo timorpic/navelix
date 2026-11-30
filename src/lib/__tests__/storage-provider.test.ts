@@ -33,7 +33,6 @@ describe("Cloud Storage Provider & Open-Core EE Bridge Architecture", () => {
       webdavUsername: "user",
       webdavPassword: "DAV_SECRET_PASSWORD_123",
       autoBackupDaily: true,
-      keepCopies: 14,
     };
 
     // 保存配置
@@ -47,7 +46,6 @@ describe("Cloud Storage Provider & Open-Core EE Bridge Architecture", () => {
     assert.equal(retrieved.s3AccessKey, "MY_ACCESS_KEY_123");
     assert.equal(retrieved.s3SecretKey, "TOP_SECRET_PASSWORD_XYZ!@#", "S3 私密密钥解密应当与原文一致");
     assert.equal(retrieved.webdavPassword, "DAV_SECRET_PASSWORD_123", "WebDAV 密码解密应当与原文一致");
-    assert.equal(retrieved.keepCopies, 14);
   });
 
   it("should correctly identify EE driver availability and bridge operations", async () => {

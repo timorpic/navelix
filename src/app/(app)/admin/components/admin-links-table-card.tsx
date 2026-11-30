@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import BrandIcon from "@/components/brand-icon";
-import { getStatusType, type LinkProbeInfo, type LinkStatus } from "@/hooks/use-link-status";
+import { getStatusType, type LinkProbeInfo, type LinkStatus } from "@/lib/link-status";
 import { categoryName } from "@/lib/admin-links";
 import type { Category, SiteLink } from "@/types";
 

@@ -5,7 +5,7 @@ import {
   API_TOKENS_TABLE_SQL,
   CATEGORY_SUBSCRIPTIONS_TABLE_SQL,
   WORKSPACE_INDEXES_SQL,
-} from "../migrations/schema.ts";
+} from "./ddl.ts";
 
 /**
  * 初始 Schema：所有 CREATE TABLE / CREATE INDEX 语句（仅在表不存在时创建）。

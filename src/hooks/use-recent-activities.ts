@@ -14,14 +14,18 @@ import {
   mergeActivityItems,
   notificationToActivity,
   paginateActivityItems,
-  parseLinkUsage,
-  removeLinkUsageEntry,
   type ActivityItem,
   type ActivitySource,
-  type LinkUsageMap,
-  type NotificationLike,
   type TimeRangePreset,
 } from "@/lib/recent-activities";
+import {
+  clearLinkUsage,
+  readLinkUsage,
+  removeLinkUsage,
+  removeLinkUsageMany,
+  subscribeLinkUsage,
+} from "@/lib/client/link-usage";
+import { listNotifications } from "@/lib/client/notifications";
 
 /**
  * 「消息通知与活动动态」卡片的状态与数据操作。
@@ -32,8 +36,6 @@ import {
  *
  * `nowTimestamp` 在每次读取数据时刷新，供时间范围筛选使用。
  */
-
-const LINK_USAGE_KEY = "navelix.link.usage";
 
 export interface UseRecentActivitiesResult {
   items: ActivityItem[];
@@ -123,13 +125,8 @@ export function useRecentActivities(links: SiteLink[]): UseRecentActivitiesResul
       // 4.1 系统通知与操作日志（/api/notifications）
       let notifs: ActivityItem[] = [];
       try {
-        const notifRes = await fetch("/api/notifications");
-        if (notifRes.ok) {
-          const notifData = await notifRes.json();
-          notifs = (notifData.notifications || []).map((n: NotificationLike) =>
-            notificationToActivity(n),
-          );
-        }
+        const { notifications } = await listNotifications();
+        notifs = notifications.map(notificationToActivity);
       } catch {
         // ignore
       }
@@ -137,8 +134,7 @@ export function useRecentActivities(links: SiteLink[]): UseRecentActivitiesResul
       // 4.2 链接访问与点击记录（localStorage: navelix.link.usage）
       let linkActivities: ActivityItem[] = [];
       try {
-        const raw = localStorage.getItem(LINK_USAGE_KEY);
-        linkActivities = linkUsageToActivities(parseLinkUsage(raw), links);
+        linkActivities = linkUsageToActivities(readLinkUsage(), links);
       } catch {
         // ignore
       }
@@ -158,8 +154,7 @@ export function useRecentActivities(links: SiteLink[]): UseRecentActivitiesResul
       loadActivities();
     });
     const handleUpdate = () => loadActivities();
-    window.addEventListener("navelix-link-clicked", handleUpdate);
-    return () => window.removeEventListener("navelix-link-clicked", handleUpdate);
+    return subscribeLinkUsage(handleUpdate);
   }, [loadActivities]);
 
   // 重置所有筛选条件 (Reset All Filters)
@@ -300,14 +295,7 @@ export function useRecentActivities(links: SiteLink[]): UseRecentActivitiesResul
       try {
         if (item.source === "link") {
           try {
-            const raw = localStorage.getItem(LINK_USAGE_KEY);
-            if (raw) {
-              const usage: LinkUsageMap = parseLinkUsage(raw);
-              localStorage.setItem(
-                LINK_USAGE_KEY,
-                JSON.stringify(removeLinkUsageEntry(usage, item.rawId)),
-              );
-            }
+            removeLinkUsage(item.rawId);
           } catch {
             // ignore
           }
@@ -336,23 +324,15 @@ export function useRecentActivities(links: SiteLink[]): UseRecentActivitiesResul
     setBatchDeleting(true);
     try {
       const selectedItems = items.filter((i) => selectedIds.has(i.id));
+      const linkIds: string[] = [];
       for (const item of selectedItems) {
-        if (item.source === "link") {
-          try {
-            const raw = localStorage.getItem(LINK_USAGE_KEY);
-            if (raw) {
-              const usage: LinkUsageMap = parseLinkUsage(raw);
-              localStorage.setItem(
-                LINK_USAGE_KEY,
-                JSON.stringify(removeLinkUsageEntry(usage, item.rawId)),
-              );
-            }
-          } catch {
-            // ignore
-          }
-        } else {
-          await deleteNotificationRecords(item.rawId);
-        }
+        if (item.source === "link") linkIds.push(item.rawId);
+        else await deleteNotificationRecords(item.rawId);
+      }
+      try {
+        removeLinkUsageMany(linkIds);
+      } catch {
+        // ignore
       }
       setSelectedIds(new Set());
       await loadActivities();
@@ -373,7 +353,7 @@ export function useRecentActivities(links: SiteLink[]): UseRecentActivitiesResul
     if (!okToClear) return;
     try {
       await deleteNotificationRecords();
-      localStorage.removeItem(LINK_USAGE_KEY);
+      clearLinkUsage();
       setSelectedIds(new Set());
       await loadActivities();
     } catch {

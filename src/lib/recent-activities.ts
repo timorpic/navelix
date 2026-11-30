@@ -1,4 +1,5 @@
 import type { SiteLink } from "@/types";
+import type { LinkUsageMap } from "./link-usage.ts";
 
 /**
  * 「消息通知与活动动态」卡片的数据装配、来源识别与筛选分页（纯函数）。
@@ -40,9 +41,6 @@ export interface NotificationLike {
   source?: string;
   createdAt: number;
 }
-
-/** localStorage `navelix.link.usage` 的结构：链接 id -> 点击次数与最近点击时间 */
-export type LinkUsageMap = Record<string, { count: number; lastUsed: number }>;
 
 export interface ActivitySourceTab {
   id: ActivitySource;
@@ -233,18 +231,6 @@ export function mergeActivityItems(
   linkActivities: ActivityItem[],
 ): ActivityItem[] {
   return [...notifications, ...linkActivities].sort((a, b) => b.ts - a.ts);
-}
-
-/** 解析 localStorage 中的链接使用记录；调用方负责兜住 JSON 解析异常。 */
-export function parseLinkUsage(raw: string | null): LinkUsageMap {
-  return raw ? JSON.parse(raw) : {};
-}
-
-/** 从使用记录中移除一条（返回新对象，不改动入参）。 */
-export function removeLinkUsageEntry(usage: LinkUsageMap, id: string): LinkUsageMap {
-  const next = { ...usage };
-  delete next[id];
-  return next;
 }
 
 /** 多条件组合联合筛选（来源 -> 关键字 -> 时间范围）。 */

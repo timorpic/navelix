@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
 import { useNavelixData } from "@/context/navelix-context";
 import { pushNotification } from "@/lib/client/notifications";
+import { WORKSPACE_UPDATED_EVENT } from "@/lib/client/events";
 
 /**
  * AI 每日排程的生成、编辑与写入。
@@ -162,7 +163,7 @@ export function useAiSchedule(): UseAiScheduleResult {
           throw new Error("apply failed");
         }
 
-        window.dispatchEvent(new CustomEvent("navelix-workspace-updated"));
+        window.dispatchEvent(new CustomEvent(WORKSPACE_UPDATED_EVENT));
         pushNotification(
           tx("ai_schedule_added_to_calendar_ecb4b485"),
           tx("message_c8513e0f56c9", {v0: tasksToWrite.length, v1: dateStr}),

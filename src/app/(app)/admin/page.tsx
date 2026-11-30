@@ -7,7 +7,12 @@ import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import ConfirmDialog from "@/components/confirm-dialog";
 import { useNavelixConfig, useNavelixData } from "@/context/navelix-context";
-import { formatRelativeTime, type NotificationItem } from "@/lib/client/notifications";
+import {
+  formatRelativeTime,
+  listNotifications,
+  markAllNotificationsRead,
+  type NotificationItem,
+} from "@/lib/client/notifications";
 import Toast from "@/components/toast";
 import { useToast } from "@/hooks/use-toast";
 import { resolveAvatar } from "@/lib/avatars";
@@ -35,7 +40,7 @@ export default function AdminPage() {
   const text = useText();
   const tx = useTranslations();
   const router = useRouter();
-  const { categories, links, hydrated, resetData } = useNavelixData();
+  const { user, categories, links, hydrated, resetData } = useNavelixData();
   const { config, updateConfig, resetConfig } = useNavelixConfig();
 
   const [activeTab, setActiveTab] = useState<AdminTab>("links");
@@ -64,11 +69,6 @@ export default function AdminPage() {
     window.history.pushState(null, "", url);
     setActiveTab(tab);
   };
-  const [currentUser, setCurrentUser] = useState<{
-    username: string; displayName: string; role: "admin" | "user";
-    avatar?: string; email?: string; bio?: string;
-  } | null>(null);
-
   const [showAdminNotifications, setShowAdminNotifications] = useState(false);
   const [adminNotifications, setAdminNotifications] = useState<NotificationItem[]>([]);
   const [adminUnreadCount, setAdminUnreadCount] = useState(0);
@@ -86,16 +86,11 @@ export default function AdminPage() {
     setShowAdminUserMenu(false);
     if (nextState) {
       try {
-        const res = await fetch("/api/notifications");
-        const data = await res.json();
-        if (Array.isArray(data.notifications)) {
-          setAdminNotifications(data.notifications);
-        }
-        if (Number.isInteger(data.unreadCount)) {
-          setAdminUnreadCount(data.unreadCount);
-        }
+        const { notifications, unreadCount } = await listNotifications();
+        setAdminNotifications(notifications);
+        setAdminUnreadCount(unreadCount);
       } catch {}
-      fetch("/api/notifications/read", { method: "POST" }).catch(() => {});
+      markAllNotificationsRead().catch(() => {});
       setAdminNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
       setAdminUnreadCount(0);
     }
@@ -113,26 +108,20 @@ export default function AdminPage() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [showAdminNotifications]);
 
-  // Initial fetch: current user, users list, notifications
+  // Initial fetch: users list for admins, notifications for everyone.
   useEffect(() => {
-    fetch("/api/auth/me")
-      .then((r) => r.json())
-      .then((data) => {
-        const user = data.user ?? null;
-        setCurrentUser(user);
-        if (user?.role === "admin") {
-          fetch("/api/admin/users")
-            .then((r) => (r.ok ? r.json() : null))
-            .then((d) => { if (d && Array.isArray(d.users)) setUsers(d.users); })
-            .catch(() => {});
-        }
-      })
-      .catch(() => setCurrentUser(null));
-    fetch("/api/notifications")
+    if (user?.role !== "admin") return;
+    fetch("/api/admin/users")
       .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data && Array.isArray(data.notifications)) setAdminNotifications(data.notifications);
-        if (data && Number.isInteger(data.unreadCount)) setAdminUnreadCount(data.unreadCount);
+      .then((d) => { if (d && Array.isArray(d.users)) setUsers(d.users); })
+      .catch(() => {});
+  }, [user?.role]);
+
+  useEffect(() => {
+    listNotifications()
+      .then(({ notifications, unreadCount }) => {
+        setAdminNotifications(notifications);
+        setAdminUnreadCount(unreadCount);
       })
       .catch(() => {});
   }, []);
@@ -150,17 +139,17 @@ export default function AdminPage() {
     { id: "quickAccess", icon: <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" /></svg>, label: tx("quick_access_0a704163"), badge: links.filter((l) => l.isQuickAccess).length },
     { id: "projects", icon: <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h6v8h-6z" /><path d="M14 4h6v4h-6z" /><path d="M14 12h6v8h-6z" /><path d="M4 16h6v4h-6z" /></svg>, label: tx("projects_a049dca9") },
     { id: "schedules", icon: <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>, label: tx("schedules_de72966b") },
-    ...(currentUser?.role === "admin"
+    ...(user?.role === "admin"
       ? [{ id: "users" as AdminTab, icon: <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>, label: tx("account_management_eba54690"), badge: users.length || 1 }]
       : []),
-    ...(currentUser?.role === "admin" ? [{ id: "pro" as AdminTab, icon: <span>💎</span>, label: tx("pro_features_f1c252c0"), badge: "PRO" }] : []),
-    ...(currentUser?.role === "admin" ? getSystemSettingsNav(config.showProMenus !== false).map(item => ({ ...item, label: item.id === "logs" ? tx("logs_title") : item.label, badge: item.pro ? "PRO" : undefined, icon: <span>⚙</span> })) : []),
+    ...(user?.role === "admin" ? [{ id: "pro" as AdminTab, icon: <span>💎</span>, label: tx("pro_features_f1c252c0"), badge: "PRO" }] : []),
+    ...(user?.role === "admin" ? getSystemSettingsNav(config.showProMenus !== false).map(item => ({ ...item, label: item.id === "logs" ? tx("logs_title") : item.label, badge: item.pro ? "PRO" : undefined, icon: <span>⚙</span> })) : []),
     ...getUserSettingsNav(config.showProMenus !== false).map(item => ({ ...item, badge: "pro" in item && item.pro ? "PRO" : undefined, icon: <span>·</span> })),
   ];
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F6F8FA] dark:bg-[#151218] text-gray-900 dark:text-slate-100 font-sans antialiased transition-colors duration-200 lg:flex-row">
-      <AdminSidebar activeTab={activeTab} setActiveTab={selectTab} adminNavItems={adminNavItems} currentUser={currentUser} />
+      <AdminSidebar activeTab={activeTab} setActiveTab={selectTab} adminNavItems={adminNavItems} currentUser={user ?? null} />
 
       <div className="flex-1 flex flex-col min-w-0">
         <header className="h-16 bg-white dark:bg-slate-900 border-b border-gray-100 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-20 backdrop-blur-md transition-colors">
@@ -170,7 +159,7 @@ export default function AdminPage() {
             </button>
             <div className="min-w-0">
               <h1 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-1.5 truncate">
-                {tx("welcome_back_1bc95b8b")}{currentUser?.displayName || currentUser?.username || "Admin"} 👋
+                {tx("welcome_back_1bc95b8b")}{user?.displayName || user?.username || "Admin"} 👋
               </h1>
               <p className="hidden sm:block text-xs text-gray-400 dark:text-slate-400">
                 {tx("a_new_day_to_keep_your_workspace_organized_e4cfd392")}</p>
@@ -216,7 +205,7 @@ export default function AdminPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     {adminUnread && (
-                      <button onClick={() => { fetch("/api/notifications/read", { method: "POST" }).catch(() => {}); setAdminNotifications((prev) => prev.map((n) => ({ ...n, read: true }))); setShowAdminNotifications(false); }} className="text-[10px] text-[#00C776] hover:underline cursor-pointer">{tx("mark_all_as_read_231cbc43")}</button>
+                      <button onClick={() => { markAllNotificationsRead().catch(() => {}); setAdminNotifications((prev) => prev.map((n) => ({ ...n, read: true }))); setShowAdminNotifications(false); }} className="text-[10px] text-[#00C776] hover:underline cursor-pointer">{tx("mark_all_as_read_231cbc43")}</button>
                     )}
                     <button onClick={() => setShowAdminNotifications(false)} className="w-5 h-5 flex items-center justify-center rounded-md text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors cursor-pointer text-xs" title={tx("close_notifications_ed9af108")}>✕</button>
                   </div>
@@ -242,9 +231,9 @@ export default function AdminPage() {
             <div onClick={() => { setShowAdminUserMenu(!showAdminUserMenu); setShowAdminNotifications(false); }} className="flex items-center gap-2 px-2.5 py-1 bg-gray-50 hover:bg-gray-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-gray-100 dark:border-slate-700 rounded-xl cursor-pointer select-none transition-colors">
               <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-[#3B82F6] to-[#00C776] text-white text-[10px] font-bold flex items-center justify-center overflow-hidden shrink-0">
                 {/* eslint-disable-next-line @next/next/no-img-element -- 头像可能是任意图片地址或 data URL */}
-                <img src={resolveAvatar(currentUser?.avatar, currentUser?.username)} alt={currentUser?.displayName || "User"} className="w-full h-full object-cover" />
+                <img src={resolveAvatar(user?.avatar, user?.username)} alt={user?.displayName || "User"} className="w-full h-full object-cover" />
               </div>
-              <span className="text-xs font-bold text-gray-800 dark:text-white truncate max-w-[100px]">{currentUser?.displayName || currentUser?.username || "Admin"}</span>
+              <span className="text-xs font-bold text-gray-800 dark:text-white truncate max-w-[100px]">{user?.displayName || user?.username || "Admin"}</span>
               <span className="text-[10px] text-gray-400">v</span>
             </div>
 
@@ -291,8 +280,8 @@ export default function AdminPage() {
             <div className="bg-white dark:bg-slate-800/90 rounded-2xl p-5 border border-gray-100/90 dark:border-slate-700 shadow-2xs flex items-start justify-between transition-colors">
               <div className="flex flex-col">
                 <span className="text-xs font-medium text-gray-400 dark:text-slate-400 mb-1">{tx("registered_users_ed322a5e")}</span>
-                <div className="flex items-baseline gap-1"><span className="text-2xl font-extrabold text-gray-900 dark:text-white">{currentUser?.role === "admin" ? users.length : "—"}</span></div>
-                <span className="text-[11px] text-gray-400 dark:text-slate-400 mt-2">{currentUser?.role === "admin" ? tx("all_accounts_in_this_instance_b6bf3fc9") : tx("administrators_only_fc66e66e")}</span>
+                <div className="flex items-baseline gap-1"><span className="text-2xl font-extrabold text-gray-900 dark:text-white">{user?.role === "admin" ? users.length : "—"}</span></div>
+                <span className="text-[11px] text-gray-400 dark:text-slate-400 mt-2">{user?.role === "admin" ? tx("all_accounts_in_this_instance_b6bf3fc9") : tx("administrators_only_fc66e66e")}</span>
               </div>
               <div className="w-10 h-10 rounded-2xl bg-purple-50 dark:bg-purple-950/60 flex items-center justify-center text-purple-500 text-lg font-bold">👤</div>
             </div>
@@ -317,16 +306,16 @@ export default function AdminPage() {
           {/* TAB 3.7: 📅 日程管理 */}
           {activeTab === "schedules" && <ScheduleAdminPanel />}
           {/* TAB 4: 👤 账号管理 */}
-          {activeTab === "users" && currentUser?.role === "admin" && <AdminUsersPanel />}
+          {activeTab === "users" && user?.role === "admin" && <AdminUsersPanel />}
           {/* TAB 6.5: 🧾 审计日志（仅管理员） */}
-          {activeTab === "auditLogs" && currentUser?.role === "admin" && <AdminLogsPanel legacy />}
-          {activeTab === "logs" && currentUser?.role === "admin" && <AdminLogsPanel />}
+          {activeTab === "auditLogs" && user?.role === "admin" && <AdminLogsPanel legacy />}
+          {activeTab === "logs" && user?.role === "admin" && <AdminLogsPanel />}
           {/* TAB 7: ⚙️ 系统与数据管理 */}
           {activeTab !== "logs" && (SYSTEM_SETTINGS_NAV.some(item => item.id === activeTab) || USER_SETTINGS_NAV.some(item => item.id === activeTab)) &&
-            (!isSystemSettingsTab(activeTab) || currentUser?.role === "admin") &&
-            <AdminSettingsTab key={activeTab} tab={activeTab} isAdmin={currentUser?.role === "admin"} />}
+            (!isSystemSettingsTab(activeTab) || user?.role === "admin") &&
+            <AdminSettingsTab key={activeTab} tab={activeTab} isAdmin={user?.role === "admin"} />}
           {/* TAB 7.5: 💎 Pro 商业特权 */}
-          {activeTab === "pro" && currentUser?.role === "admin" && <AdminProTab />}
+          {activeTab === "pro" && user?.role === "admin" && <AdminProTab />}
           {/* TAB 8: 🎨 界面与功能偏好 */}
           {/* TAB 9: 👤 个人账号与安全 */}
         </main>

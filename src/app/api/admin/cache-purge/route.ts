@@ -3,6 +3,7 @@ import { localizedJson } from "@/lib/localized-json";
 import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
+import { readJsonBody, SMALL_JSON_BODY_LIMIT } from "@/lib/request-body";
 
 async function POSTHandler(req: NextRequest) {
   const adminUser = await requireAdmin(req);
@@ -10,8 +11,10 @@ async function POSTHandler(req: NextRequest) {
     return localizedJson({ error: "无权访问，仅管理员可执行清理操作" }, { status: 403 });
   }
 
-  const body = await req.json().catch(() => ({}));
-  const target = body?.target || "all";
+  const parsed = await readJsonBody(req, SMALL_JSON_BODY_LIMIT, {});
+  if (!parsed.ok) return localizedJson({ error: parsed.error.message }, { status: parsed.error.status });
+  const body = parsed.value as Record<string, unknown>;
+  const target = typeof body.target === "string" ? body.target : "all";
 
   let purgedCount = 0;
 

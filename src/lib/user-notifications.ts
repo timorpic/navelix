@@ -1,6 +1,7 @@
 import { db } from "./db.ts";
 import { decryptSecret, encryptSecret } from "./secret.ts";
 import { recordAuditLog } from "./audit.ts";
+import { runInTransaction } from "./db/transaction.ts";
 
 interface TelegramRow {
   bot_token: string; chat_id: string; enabled: number; notify_backup: number; notify_system: number; notify_todo: number; notify_assignment: number; notify_data_transfer: number;
@@ -26,9 +27,7 @@ export function saveTelegramSettings(userId: string, input: unknown): void {
   for (const [key, value] of Object.entries(patch)) {
     if (!types[key] || typeof value !== types[key]) throw new Error(`无效配置项：${key}`);
   }
-  const nested = db.isTransaction;
-  db.exec(nested ? "SAVEPOINT telegram_settings" : "BEGIN IMMEDIATE");
-  try {
+  runInTransaction(db, "telegram_settings", () => {
     const admin = db.prepare("SELECT 1 FROM users WHERE id = ? AND role = 'admin' AND disabled = 0").get(userId);
     if (!admin && (patch.notifyBackup === true || patch.notifySystem === true)) throw new Error("仅管理员可订阅全站备份与系统异常");
     const row = getTelegramSettings(userId);
@@ -46,11 +45,7 @@ export function saveTelegramSettings(userId: string, input: unknown): void {
         typeof patch.notifyAssignment === "boolean" ? Number(patch.notifyAssignment) : row.notify_assignment,
         typeof patch.notifyDataTransfer === "boolean" ? Number(patch.notifyDataTransfer) : row.notify_data_transfer, Date.now());
     recordAuditLog({ userId, action: "config.updated", target: "user_notification_settings", details: JSON.stringify(Object.keys(patch).map(field => ({ field, to: "已更新" }))) });
-    db.exec(nested ? "RELEASE telegram_settings" : "COMMIT");
-  } catch (error) {
-    db.exec(nested ? "ROLLBACK TO telegram_settings; RELEASE telegram_settings" : "ROLLBACK");
-    throw error;
-  }
+  });
 }
 /** Recheck role for every system delivery, including users demoted after subscribing. */
 export function getSystemTelegramRecipients(kind: "backup" | "system"): string[] {

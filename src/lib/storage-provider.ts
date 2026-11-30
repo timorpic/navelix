@@ -1,5 +1,5 @@
 import { writeLog } from "./logging/events.ts";
-import { db } from "./db.ts";
+import { getSystemSetting, setSystemSetting } from "./system-settings.ts";
 import { encryptSecret, decryptSecret } from "./secret.ts";
 
 export type StorageType = "none" | "s3" | "webdav";
@@ -21,7 +21,6 @@ export interface CloudStorageConfig {
   webdavPassword?: string;
   // General Options
   autoBackupDaily?: boolean;
-  keepCopies?: number;
   encryptionPassphrase?: string;
   updatedAt?: number;
 }
@@ -40,13 +39,11 @@ const SETTINGS_KEY = "cloud_storage_config";
  */
 export function getCloudStorageConfig(): CloudStorageConfig {
   try {
-    const row = db
-      .prepare("SELECT value FROM system_settings WHERE key = ?")
-      .get(SETTINGS_KEY) as { value: string } | undefined;
-    if (!row?.value) {
-      return { enabled: false, type: "none", keepCopies: 7 };
+    const raw = getSystemSetting(SETTINGS_KEY);
+    if (!raw) {
+      return { enabled: false, type: "none" };
     }
-    const parsed = JSON.parse(row.value) as CloudStorageConfig;
+    const parsed = JSON.parse(raw) as CloudStorageConfig;
     if (parsed.s3SecretKey) {
       parsed.s3SecretKey = decryptSecret(parsed.s3SecretKey);
     }
@@ -58,7 +55,7 @@ export function getCloudStorageConfig(): CloudStorageConfig {
     }
     return parsed;
   } catch {
-    return { enabled: false, type: "none", keepCopies: 7 };
+    return { enabled: false, type: "none" };
   }
 }
 
@@ -74,11 +71,7 @@ export function saveCloudStorageConfig(cfg: CloudStorageConfig): void {
     updatedAt: Date.now(),
   };
 
-  db.prepare(`
-    INSERT INTO system_settings (key, value, updated_at)
-    VALUES (?, ?, ?)
-    ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
-  `).run(SETTINGS_KEY, JSON.stringify(toSave), Date.now());
+  setSystemSetting(SETTINGS_KEY, JSON.stringify(toSave));
 }
 
 import { getStorageDriver } from "./ee-bridge/index.ts";

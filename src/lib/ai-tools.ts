@@ -1,9 +1,19 @@
 import { writeLog } from "./logging/events.ts";
-import { randomBytes, randomUUID } from "node:crypto";
-import { deleteProjectCascade } from "./todos-projects.ts";
+import { randomBytes } from "node:crypto";
+import {
+  createProject,
+  createTodo,
+  deleteProjectCascade,
+  deleteTodo,
+  updateProject,
+  normalizePriority,
+  updateTodoFields,
+  type ProjectPatchInput,
+  type TodoPatchInput,
+} from "./todos-projects.ts";
 import { db } from "./db.ts";
 import { emitUserEvent } from "./events.ts";
-import { projectStatusLabelZh, toStoredStatus } from "./project-status.ts";
+import { projectStatusLabelZh } from "./project-status.ts";
 
 /**
  * AI Copilot 工具调用执行器。
@@ -33,25 +43,6 @@ export type AiToolExecResult =
   | { ok: true; message: string }
   | { ok: false; error: string };
 
-/**
- * 生成实体 ID。
- *
- * 原实现是 `todo-${Date.now()}-${Math.random()...}`：时间戳 + 36 进制随机后缀，
- * 同一毫秒内的并发创建可能碰撞，且 Math.random 不是安全随机源。改用 UUID，
- * 保留既有 `todo-` / `proj-` 前缀（`todos-projects.ts` 存在基于前缀的兼容判断）。
- */
-function todoId(): string {
-  return `todo-${randomUUID()}`;
-}
-
-function projectId(): string {
-  return `proj-${randomUUID()}`;
-}
-
-function normalizePriority(v: unknown): string {
-  return v === "high" || v === "low" ? (v as string) : "medium";
-}
-
 function str(v: unknown, fallback = ""): string {
   return v === undefined || v === null ? fallback : String(v).trim();
 }
@@ -64,22 +55,9 @@ function runCreateTodo(userId: string, args: Record<string, unknown>): AiToolExe
   const title = str(args.title);
   if (!title) return { ok: false, error: "待办标题不能为空" };
 
-  const id = todoId();
   const priority = normalizePriority(args.priority);
   const dueDate = str(args.dueDate).slice(0, 10);
-  const projectIdVal = str(args.projectId);
-
-  const maxSort = db
-    .prepare(
-      "SELECT COALESCE(MAX(sort_order), -1) AS m FROM user_todos WHERE user_id = ? AND done = 0",
-    )
-    .get(userId) as { m: number };
-
-  db.prepare(
-    `INSERT INTO user_todos (
-      id, user_id, title, priority, done, due_date, project_id, created_at, sort_order
-    ) VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?)`,
-  ).run(id, userId, title, priority, dueDate, projectIdVal, Date.now(), maxSort.m + 1);
+  createTodo(userId, { title, priority, dueDate, projectId: str(args.projectId) });
 
   emitUserEvent(userId, "todos:change");
   return {
@@ -100,38 +78,19 @@ function runUpdateTodo(userId: string, args: Record<string, unknown>): AiToolExe
     .get(id, userId);
   if (!row) return { ok: false, error: `未找到待办「${id}」，或无权修改` };
 
-  const fields: string[] = [];
-  const vals: (string | number)[] = [];
+  const patch: TodoPatchInput = {};
   if (args.title !== undefined) {
     const t = str(args.title);
     if (!t) return { ok: false, error: "待办标题不能为空" };
-    fields.push("title = ?");
-    vals.push(t);
+    patch.title = t;
   }
-  if (args.priority !== undefined) {
-    fields.push("priority = ?");
-    vals.push(normalizePriority(args.priority));
-  }
-  if (args.dueDate !== undefined) {
-    fields.push("due_date = ?");
-    vals.push(str(args.dueDate).slice(0, 10));
-  }
-  if (args.done !== undefined) {
-    fields.push("done = ?");
-    vals.push(bool(args.done) ? 1 : 0);
-  }
-  if (args.projectId !== undefined) {
-    fields.push("project_id = ?");
-    vals.push(str(args.projectId));
-  }
+  if (args.priority !== undefined) patch.priority = normalizePriority(args.priority);
+  if (args.dueDate !== undefined) patch.dueDate = str(args.dueDate).slice(0, 10);
+  if (args.done !== undefined) patch.done = bool(args.done);
+  if (args.projectId !== undefined) patch.projectId = str(args.projectId);
 
-  if (fields.length > 0) {
-    vals.push(id, userId);
-    db.prepare(
-      `UPDATE user_todos SET ${fields.join(", ")} WHERE id = ? AND user_id = ?`,
-    ).run(...vals);
-    emitUserEvent(userId, "todos:change");
-  }
+  const changed = updateTodoFields(id, userId, patch);
+  if (changed.length > 0) emitUserEvent(userId, "todos:change");
 
   return { ok: true, message: "待办已更新。" };
 }
@@ -140,38 +99,27 @@ function runDeleteTodo(userId: string, args: Record<string, unknown>): AiToolExe
   const id = str(args.id);
   if (!id) return { ok: false, error: "缺少待办 ID" };
 
-  const row = db
-    .prepare("SELECT title FROM user_todos WHERE id = ? AND user_id = ?")
-    .get(id, userId) as { title: string } | undefined;
-  if (!row) return { ok: false, error: `未找到待办「${id}」，或无权删除` };
+  const title = deleteTodo(id, userId);
+  if (title === null) return { ok: false, error: `未找到待办「${id}」，或无权删除` };
 
-  db.prepare("DELETE FROM user_todos WHERE id = ? AND user_id = ?").run(id, userId);
   emitUserEvent(userId, "todos:change");
-  return { ok: true, message: `已删除待办「${row.title}」。` };
+  return { ok: true, message: `已删除待办「${title}」。` };
 }
 
 function runCreateProject(userId: string, args: Record<string, unknown>): AiToolExecResult {
   const name = str(args.name);
   if (!name) return { ok: false, error: "项目名称不能为空" };
 
-  const id = projectId();
-  const status = toStoredStatus(args.status);
-  const color = str(args.color, "#00C776");
-  const url = str(args.url);
-  const description = str(args.description);
-  const now = Date.now();
-
-  const maxSort = db
-    .prepare("SELECT COALESCE(MAX(sort_order), -1) AS m FROM projects WHERE user_id = ?")
-    .get(userId) as { m: number };
-
-  db.prepare(
-    `INSERT INTO projects (id, user_id, name, description, status, status_color, url, sort_order, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(id, userId, name, description, status, color, url, maxSort.m + 1, now, now);
+  const created = createProject(userId, {
+    name,
+    description: str(args.description),
+    status: args.status,
+    color: args.color,
+    url: args.url,
+  });
 
   emitUserEvent(userId, "projects:change");
-  return { ok: true, message: `已创建项目「${name}」（状态：${projectStatusLabelZh(status)}）。` };
+  return { ok: true, message: `已创建项目「${created.name}」（状态：${projectStatusLabelZh(created.status)}）。` };
 }
 
 function runUpdateProject(userId: string, args: Record<string, unknown>): AiToolExecResult {
@@ -183,37 +131,19 @@ function runUpdateProject(userId: string, args: Record<string, unknown>): AiTool
     .get(id, userId);
   if (!row) return { ok: false, error: `未找到项目「${id}」，或无权修改` };
 
-  const fields: string[] = [];
-  const vals: (string | number)[] = [];
+  const patch: ProjectPatchInput = {};
   if (args.name !== undefined) {
     const n = str(args.name);
     if (!n) return { ok: false, error: "项目名称不能为空" };
-    fields.push("name = ?");
-    vals.push(n);
+    patch.name = n;
   }
-  if (args.status !== undefined) {
-    fields.push("status = ?");
-    vals.push(toStoredStatus(args.status));
-  }
-  if (args.color !== undefined) {
-    fields.push("status_color = ?");
-    vals.push(str(args.color, "#00C776"));
-  }
-  if (args.url !== undefined) {
-    fields.push("url = ?");
-    vals.push(str(args.url));
-  }
-  if (args.description !== undefined) {
-    fields.push("description = ?");
-    vals.push(str(args.description));
-  }
-  if (fields.length > 0) {
-    fields.push("updated_at = ?");
-    vals.push(Date.now());
-    vals.push(id, userId);
-    db.prepare(
-      `UPDATE projects SET ${fields.join(", ")} WHERE id = ? AND user_id = ?`,
-    ).run(...vals);
+  if (args.status !== undefined) patch.status = args.status;
+  if (args.color !== undefined) patch.color = str(args.color, "#00C776");
+  if (args.url !== undefined) patch.url = str(args.url);
+  if (args.description !== undefined) patch.description = str(args.description);
+
+  if (Object.keys(patch).length > 0) {
+    updateProject(id, userId, patch);
     emitUserEvent(userId, "projects:change");
   }
 

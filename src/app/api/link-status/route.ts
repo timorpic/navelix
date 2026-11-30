@@ -2,7 +2,8 @@ import { withRequestLogging } from "@/lib/logging/request";
 import { localizedJson } from "@/lib/localized-json";
 import { NextRequest } from "next/server";
 import { getSessionUser } from "@/lib/auth";
-import { canAccessFeature, getLicenseStatus } from "@/lib/license";
+import { canAccessFeature } from "@/lib/license";
+import { LICENSE_FEATURES } from "@/lib/license-types";
 import { getProbeDriver, isEEAvailable, CE_PRO_MESSAGE } from "@/lib/ee-bridge";
 
 const MAX_URLS = 25;
@@ -23,7 +24,7 @@ async function GETHandler(req: NextRequest) {
   }
 
   // 2. 严格 Pro 商业权限拦截：未激活 Pro 拒绝探测并返回空
-  const isAllowed = canAccessFeature("link_latency_probe") || getLicenseStatus().isPro;
+  const isAllowed = canAccessFeature(LICENSE_FEATURES.linkStatusMonitor);
   if (!isAllowed) {
     return localizedJson(
       { error: "PRO_REQUIRED", message: "书签实时网络延迟与健康存活探针为 Pro 专享功能，请先激活 Pro 许可证", results: [] },

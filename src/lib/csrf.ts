@@ -1,3 +1,5 @@
+import { trustProxyEnabled } from "./env.ts";
+
 export interface CSRFCheckResult {
   success: boolean;
   status?: number;
@@ -22,8 +24,7 @@ export function checkCSRF(req: Request): CSRFCheckResult {
   const origin = req.headers.get("origin");
   const referer = req.headers.get("referer");
   // 仅在信任反向代理时才采用 X-Forwarded-Host，否则可能被伪造头绕过同源校验
-  const trustProxy =
-    process.env.TRUST_PROXY === "true" || process.env.TRUST_PROXY === "1";
+  const trustProxy = trustProxyEnabled();
   const rawHost = (trustProxy ? req.headers.get("x-forwarded-host") : null) || req.headers.get("host") || "";
   const host = rawHost.includes("[")
     ? rawHost.match(/^\[([^\]]+)\]/)?.[1] || rawHost

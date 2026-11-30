@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { safeFetch } from "@/lib/ssrf";
 import { toLocalDateStr, addDaysLocal } from "@/lib/date-utils";
+import { readJsonBody, DEFAULT_JSON_BODY_LIMIT } from "@/lib/request-body";
 import { resolveAIConfig } from "@/lib/ai-provider";
 import {
   generateRuleBasedBreakdown,
@@ -25,7 +26,9 @@ async function POSTHandler(req: Request) {
   }
 
   try {
-    const body = await req.json().catch(() => null);
+    const parsed = await readJsonBody(req, DEFAULT_JSON_BODY_LIMIT, null);
+    if (!parsed.ok) return localizedJson({ error: parsed.error.message }, { status: parsed.error.status });
+    const body = parsed.value as { projectName?: unknown; projectDescription?: unknown; startDate?: unknown } | null;
     const projectName = typeof body?.projectName === "string" ? body.projectName.trim() : "";
     const projectDescription = typeof body?.projectDescription === "string" ? body.projectDescription.trim() : "";
     const startDate = typeof body?.startDate === "string" && body.startDate.trim()

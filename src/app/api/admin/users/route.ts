@@ -7,6 +7,7 @@ import { randomBytes } from "node:crypto";
 import { db, seedUserData } from "@/lib/db";
 import { checkCSRF, hashPassword, requireAdmin } from "@/lib/auth";
 import { adminCount, deleteUserCascade, updateUser, UserUpdateError } from "@/lib/admin-users";
+import { readJsonBody, MEDIA_JSON_BODY_LIMIT } from "@/lib/request-body";
 
 // GET: Fetch list of all registered users
 async function GETHandler() {
@@ -36,7 +37,11 @@ async function POSTHandler(req: Request) {
     return localizedJson({ error: "CSRF 验证失败" }, { status: 403 });
   }
 
-  const body = await req.json().catch(() => null);
+  const parsed = await readJsonBody(req, MEDIA_JSON_BODY_LIMIT, null);
+  if (!parsed.ok) return localizedJson({ error: parsed.error.message }, { status: parsed.error.status });
+  const body = parsed.value as {
+    username?: unknown; password?: unknown; displayName?: unknown; role?: unknown; avatar?: unknown;
+  } | null;
   const username = String(body?.username ?? "").trim().toLowerCase();
   const password = String(body?.password ?? "");
   const displayName = String(body?.displayName ?? "").trim();
@@ -111,7 +116,9 @@ async function PATCHHandler(req: Request) {
     return localizedJson({ error: "CSRF 验证失败" }, { status: 403 });
   }
 
-  const body = (await req.json().catch(() => null)) as {
+  const parsed = await readJsonBody(req, MEDIA_JSON_BODY_LIMIT, null);
+  if (!parsed.ok) return localizedJson({ error: parsed.error.message }, { status: parsed.error.status });
+  const body = parsed.value as {
     disabled?: boolean;
     id?: string;
     role?: string;

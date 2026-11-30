@@ -4,6 +4,7 @@ import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { emitUserEvent } from "@/lib/events";
+import { readJsonBody, SMALL_JSON_BODY_LIMIT } from "@/lib/request-body";
 
 async function GETHandler() {
   const user = await getSessionUser();
@@ -65,12 +66,9 @@ async function POSTHandler(req: NextRequest) {
     return localizedJson({ error: "未登录" }, { status: 401 });
   }
 
-  let body: { categoryId?: unknown; ownerId?: unknown; action?: unknown };
-  try {
-    body = await req.json();
-  } catch {
-    return localizedJson({ error: "请求格式错误" }, { status: 400 });
-  }
+  const parsed = await readJsonBody(req, SMALL_JSON_BODY_LIMIT);
+  if (!parsed.ok) return localizedJson({ error: parsed.error.message }, { status: parsed.error.status });
+  const body = parsed.value as { categoryId?: unknown; ownerId?: unknown; action?: unknown };
 
   const categoryId = typeof body.categoryId === "string" ? body.categoryId.trim() : "";
   const ownerId = typeof body.ownerId === "string" ? body.ownerId.trim() : "";

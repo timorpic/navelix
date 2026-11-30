@@ -8,6 +8,7 @@ import {
   deleteAllNotifications,
   listNotifications,
 } from "@/lib/notification-store";
+import { readJsonBody, SMALL_JSON_BODY_LIMIT } from "@/lib/request-body";
 
 // GET /api/notifications - 当前用户的操作记录（最新在前）
 async function GETHandler(req: NextRequest) {
@@ -29,13 +30,15 @@ async function POSTHandler(req: NextRequest) {
     return localizedJson({ error: "未登录" }, { status: 401 });
   }
 
-  const body = await req.json().catch(() => null);
+  const parsed = await readJsonBody(req, SMALL_JSON_BODY_LIMIT, null);
+  if (!parsed.ok) return localizedJson({ error: parsed.error.message }, { status: parsed.error.status });
+  const body = parsed.value as Parameters<typeof createNotification>[1] | null;
   if (!String(body?.title ?? "").trim()) {
     return localizedJson({ error: "通知标题不能为空" }, { status: 400 });
   }
 
   return localizedJson(
-    { notification: createNotification(user.id, body ?? {}) },
+    { notification: createNotification(user.id, body as Parameters<typeof createNotification>[1]) },
     { status: 201 },
   );
 }

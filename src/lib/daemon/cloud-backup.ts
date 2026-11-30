@@ -1,6 +1,7 @@
 import { writeLog } from "../logging/events.ts";
 import { sendTelegramNotification } from "../telegram.ts";
 import { cloudBackupDestination, CLOUD_BACKUP_STATE_KEY, isCloudBackupDue } from "../cloud-backup-state.ts";
+import { LICENSE_FEATURES } from "../license-types.ts";
 
 let running = false;
 
@@ -16,7 +17,7 @@ export async function runCloudBackupSchedule(): Promise<void> {
   try {
     const { isEEAvailable } = await import("../ee-bridge/index.ts");
     const { canAccessFeature } = await import("../license.ts");
-    if (!isEEAvailable() || !canAccessFeature("s3_backup")) return;
+    if (!isEEAvailable() || !canAccessFeature(LICENSE_FEATURES.s3Backup)) return;
 
     const { getCloudStorageConfig, uploadBackupToStorage } = await import(
       "../storage-provider.ts"
@@ -24,10 +25,10 @@ export async function runCloudBackupSchedule(): Promise<void> {
     const cfg = getCloudStorageConfig();
     if (!cfg.enabled || !cfg.autoBackupDaily || cfg.type === "none") return;
 
-    const { db } = await import("../db.ts");
+    const { getSystemSetting, setSystemSetting } = await import("../system-settings.ts");
     const destination = cloudBackupDestination(cfg);
-    const state = db.prepare("SELECT value FROM system_settings WHERE key = ?").get(CLOUD_BACKUP_STATE_KEY);
-    if (!isCloudBackupDue(typeof state?.value === "string" ? state.value : undefined, destination)) return;
+    const state = getSystemSetting(CLOUD_BACKUP_STATE_KEY);
+    if (!isCloudBackupDue(state, destination)) return;
 
     const { performDatabaseBackup } = await import("../db-backup.ts");
     writeLog({ category: "backup", event: "backup.cloud.started", outcome: "started" });
@@ -39,8 +40,7 @@ export async function runCloudBackupSchedule(): Promise<void> {
     const res = await uploadBackupToStorage(cfg, localSnapshot, fileName);
     if (res.success) {
       const now = Date.now();
-      db.prepare("INSERT INTO system_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at")
-        .run(CLOUD_BACKUP_STATE_KEY, JSON.stringify({ version: 1, destination, lastSuccessAt: now }), now);
+      setSystemSetting(CLOUD_BACKUP_STATE_KEY, JSON.stringify({ version: 1, destination, lastSuccessAt: now }));
       writeLog({ category: "backup", event: "backup.cloud.completed" });
       sendTelegramNotification(
         `✅ Navelix 云备份成功\n\n文件：${fileName}\n位置：${cfg.type} 存储`,

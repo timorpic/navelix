@@ -9,7 +9,6 @@ import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { requireAdmin, verifyPassword } from "@/lib/auth";
 import { performDatabaseBackup } from "@/lib/db-backup";
-import { runMigrations } from "@/lib/migrations";
 import { recordAuditLog } from "@/lib/audit";
 import { resolveDataDir } from "@/lib/data-dir";
 
@@ -102,8 +101,8 @@ async function POSTHandler(req: NextRequest) {
       try { fs.unlinkSync(tempRestorePath); } catch { /* best effort */ }
     }
 
-    // 3. 再次执行自动迁移确保结构最新
-    runMigrations(db);
+    // restoreDatabaseSnapshot 已先把快照迁移到当前结构，再在事务内复制；
+    // 运行中的主库版本本就处于当前版本，无需再次迁移。
 
     recordAuditLog({
       userId: adminUser.id,
@@ -119,7 +118,7 @@ async function POSTHandler(req: NextRequest) {
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "恢复数据库失败";
     writeLog({ category: "backup", event: "backup.restore.failed", level: "error", outcome: "failed", details: { errorName: err instanceof Error ? err.name : "UnknownError" } });
-    return localizedJson({ error: `数据库恢复失败: ${msg}` }, { status: 500 });
+    return localizedJson({ error: `数据库恢复失败: ${msg}`, code: "DATABASE_RESTORE_FAILED" }, { status: 500 });
   }
 }
 

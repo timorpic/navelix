@@ -55,7 +55,7 @@ async function POSTHandler(req: Request) {
   if (!allowed) {
     const minutes = Math.max(1, Math.ceil(lockRemainingMs / 60000));
     return localizedJson(
-      { error: `尝试次数过多，请 ${minutes} 分钟后再试` },
+      { error: `尝试次数过多，请 ${minutes} 分钟后再试`, code: "LOGIN_RATE_LIMITED" },
       { status: 429 },
     );
   }

@@ -55,6 +55,13 @@ function projectUpdatedAt(pid: string): number {
 }
 
 describe("updateTodoFields", () => {
+  it("normalizes unknown priority values to medium", () => {
+    const uid = seedUser();
+    const tid = seedTodo(uid);
+    assert.deepEqual(updateTodoFields(tid, uid, { priority: "urgent" }), ["priority"]);
+    assert.equal(db.prepare("SELECT priority FROM user_todos WHERE id = ?").get(tid)?.priority, "medium");
+  });
+
   it("无字段时返回空数组且不写库", () => {
     const uid = seedUser();
     const tid = seedTodo(uid);
@@ -73,11 +80,12 @@ describe("updateTodoFields", () => {
       ["done", "title", "dueDate"],
     );
     const row = db
-      .prepare("SELECT done, title, due_date FROM user_todos WHERE id = ?")
-      .get(tid) as { done: number; title: string; due_date: string };
+      .prepare("SELECT done, title, due_date, updated_at FROM user_todos WHERE id = ?")
+      .get(tid) as { done: number; title: string; due_date: string; updated_at: number };
     assert.equal(row.done, 1);
     assert.equal(row.title, "新标题", "标题应 trim");
     assert.equal(row.due_date, "2026-10-12", "日期应截断到 YYYY-MM-DD");
+    assert.ok(row.updated_at > 0, "更新应维护 updated_at");
   });
 
   it("assigneeId 同时写入 assignee_id 与历史列 assigned_to", () => {
@@ -397,10 +405,11 @@ describe("createTodo", () => {
       dueDate: "2026-10-12T09:00:00Z",
     });
     const row = db
-      .prepare("SELECT title, priority, due_date, done FROM user_todos WHERE id = ?")
-      .get(id) as { title: string; priority: string; due_date: string; done: number };
+      .prepare("SELECT title, priority, due_date, done, updated_at FROM user_todos WHERE id = ?")
+      .get(id) as { title: string; priority: string; due_date: string; done: number; updated_at: number };
     assert.equal(row.title, "标题");
     assert.equal(row.priority, "medium", "未知优先级归为 medium");
+    assert.ok(row.updated_at > 0, "创建应维护 updated_at");
     assert.equal(row.due_date, "2026-10-12");
     assert.equal(row.done, 0);
   });

@@ -15,7 +15,7 @@ async function GETHandler(req: Request) {
   }
   const icon = await fetchWebsiteIcon(pageUrl);
   return icon ? NextResponse.json(icon)
-    : NextResponse.json({ error: "未找到可用的网站图标，请检查网址或上传图标" }, { status: 502 });
+    : localizedJson({ error: "未找到可用的网站图标，请检查网址或上传图标" }, { status: 404 });
 }
 
 export const GET = withRequestLogging("/api/favicon", GETHandler);

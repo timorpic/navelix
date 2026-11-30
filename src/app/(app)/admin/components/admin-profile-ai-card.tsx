@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useSystemSecretClear } from "@/hooks/use-system-secret-clear";
 import { useState } from "react";
 import { useNavelixConfig } from "@/context/navelix-context";
+import Card from "@/components/card";
 
 /**
  * 「个人账号与安全」Tab 的卡片 3：🤖 AI Copilot 配置。
@@ -25,7 +26,7 @@ export default function AdminProfileAiCard({
   const [aiApiKeyInput, setAiApiKeyInput] = useState("");
 
   return (
-    <div className="bg-white dark:bg-slate-800/90 rounded-2xl p-6 border border-gray-100 dark:border-slate-700 shadow-2xs space-y-4 transition-colors">
+    <Card>
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-1.5">
@@ -108,6 +109,6 @@ export default function AdminProfileAiCard({
 
       <p className="text-[10px] text-gray-400 dark:text-slate-500">
         {tx("endpoint_and_model_are_saved_on_blur_keys_are_su_514ab0b4")}</p>
-    </div>
+    </Card>
   );
 }
