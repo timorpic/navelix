@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 import { setupDom, teardownDom, loadTsx } from "./helpers/tsx-loader.ts";
-import { render, getByText, query, queryAll, click, cleanup } from "./helpers/render.ts";
+import { render, getByText, query, queryAll, click, cleanup, withAct } from "./helpers/render.ts";
 
 /**
  * 展示组件渲染测试。
@@ -74,10 +74,12 @@ describe("Overlay", () => {
 
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     assert.equal(closed, 1);
+    withAct(() => root.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })));
     click(root);
     assert.equal(closed, 2);
-    click(query("section.panel")!);
-    assert.equal(closed, 2);
+    withAct(() => query("section.panel")!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })));
+    click(root);
+    assert.equal(closed, 2, "drag from panel to backdrop must not close");
     r.unmount();
   });
 });

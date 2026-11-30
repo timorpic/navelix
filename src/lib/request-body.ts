@@ -7,8 +7,14 @@ export class RequestBodyError extends Error {
 export const SMALL_JSON_BODY_LIMIT = 64 * 1024;
 /** 普通 JSON API 的默认请求体上限。 */
 export const DEFAULT_JSON_BODY_LIMIT = 256 * 1024;
-/** 工作区快照等较大 JSON 的请求体上限。 */
-export const LARGE_JSON_BODY_LIMIT = 2 * 1024 * 1024;
+/** 头像、Logo 等图片 data URL 的请求体上限。 */
+export const MEDIA_JSON_BODY_LIMIT = 4 * 1024 * 1024;
+/**
+ * 工作区快照与个人 JSON 导入的上限。
+ * 服务端允许单个 favicon 图标 1MB（base64 后约 1.33MB），工作区可包含多个，
+ * 因此该路由不能使用普通 JSON 的默认上限。
+ */
+export const LARGE_JSON_BODY_LIMIT = 32 * 1024 * 1024;
 
 export type JsonBodyResult =
   | { ok: true; value: unknown }

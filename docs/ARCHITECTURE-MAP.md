@@ -70,6 +70,8 @@ app (页面 / Route Handler)
   `categories/team`、`admin/settings`、`admin/cache-purge`。
 - 待办删除路由已复用 `deleteTodo`，AI 工具已复用 `todos-projects` 领域入口。
 - 其余路由仅做单表只读查询，保留在路由内，避免为转发而新增浅模块。
+- 请求体上限：小型 JSON 64 KiB、普通/配置 256 KiB、图片 data URL 4 MiB、
+  工作区快照与个人 JSON 导入 32 MiB。
 
 ## 5. 重复实现与偏差台账
 
@@ -170,4 +172,5 @@ app (页面 / Route Handler)
 | 14 | `d0554a3` | 配置密钥剔除规则收敛到 `config-secrets` |
 | 15 | `311e156` | Provider 薄化为上下文组合；主题、实体与工作区状态收敛为 Hook |
 | 16 | `835a149` | 待办优先级归一收敛为单一函数 |
-| 17 | 待填 | `Overlay` 支持 Escape / 点击遮罩关闭并接入三个弹窗 |
+| 17 | `5e95f5e` | `Overlay` 支持 Escape / 点击遮罩关闭并接入三个弹窗 |
+| 复审 | 待填 | 放大工作区/媒体请求体上限；修正遮罩拖选误关闭；待办 `updated_at` 对齐；日志预览走仓储 |

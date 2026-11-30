@@ -5,6 +5,12 @@ import { readLogSettings, saveLogSettings, normalizeLogSettings } from "./settin
 import { cleanupCandidates, removeLogFiles, withLogLease, type LogFile } from "./store.ts";
 import type { LogCleanupPreview, LogCleanupResult, LogSettings } from "./types.ts";
 import { runInTransaction } from "../db/transaction.ts";
+import {
+  deleteExpiredSystemSettingsLike,
+  deleteSystemSetting,
+  getSystemSetting,
+  setSystemSetting,
+} from "../system-settings.ts";
 
 interface Preview { actorId: string; expires: number; cutoff: number; auditCount: number; files: LogFile[]; settings: LogSettings; currentHash: string; }
 const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -16,15 +22,15 @@ export function previewCleanup(actorId: string, patch: unknown = {}): LogCleanup
   const files = cleanupCandidates(settings);
   const token = randomUUID();
   const preview: Preview = { actorId, expires: Date.now() + 5 * 60_000, cutoff, auditCount, files, settings, currentHash: hash(current) };
-  db.prepare("DELETE FROM system_settings WHERE key LIKE 'logging_preview_%' AND updated_at < ?").run(Date.now() - 5 * 60_000);
-  db.prepare("INSERT INTO system_settings(key, value, updated_at) VALUES (?, ?, ?)").run(`logging_preview_${token}`, JSON.stringify(preview), Date.now());
+  deleteExpiredSystemSettingsLike("logging_preview_%", Date.now() - 5 * 60_000);
+  setSystemSetting(`logging_preview_${token}`, JSON.stringify(preview));
   return { token, expiresAt: preview.expires, auditCount, files: files.length, bytes: files.reduce((n, f) => n + f.bytes, 0), settings };
 }
 function getPreview(actorId: string, token: string): Preview {
   if (!/^[a-f0-9-]{36}$/.test(token)) throw new Error("Invalid cleanup preview");
-  const row = db.prepare("SELECT value FROM system_settings WHERE key = ?").get(`logging_preview_${token}`) as { value: string } | undefined;
-  if (!row) throw new Error("Cleanup preview expired");
-  const preview = JSON.parse(row.value) as Preview;
+  const raw = getSystemSetting(`logging_preview_${token}`);
+  if (!raw) throw new Error("Cleanup preview expired");
+  const preview = JSON.parse(raw) as Preview;
   if (preview.actorId !== actorId || preview.expires < Date.now() || preview.currentHash !== hash(readLogSettings())) throw new Error("Cleanup preview expired or settings changed");
   return preview;
 }
@@ -43,7 +49,7 @@ export function updateLogSettings(actorId: string, patch: unknown, token?: strin
       runInTransaction(db, "log_settings_update", () => {
         recordAuditLog({ userId: actorId, action: "logs.settings.updated", details: JSON.stringify(Object.keys(settings).filter(key => JSON.stringify(current[key as keyof LogSettings]) !== JSON.stringify(settings[key as keyof LogSettings])).map(field => ({ field, from: current[field as keyof LogSettings], to: settings[field as keyof LogSettings] }))) });
         saveLogSettings(settings);
-        if (token) db.prepare("DELETE FROM system_settings WHERE key = ?").run(`logging_preview_${token}`);
+        if (token) deleteSystemSetting(`logging_preview_${token}`);
       });
     } catch (error) { saveLogSettings(current); throw error; }
     return settings;
@@ -55,7 +61,7 @@ export function executeCleanup(actorId: string, token: string): LogCleanupResult
     // A cleanup preview cannot secretly change retention settings.
     if (hash(preview.settings) !== hash(readLogSettings())) throw new Error("Apply settings before cleanup");
     const auditCount = runInTransaction(db, "log_cleanup", () => {
-      db.prepare("DELETE FROM system_settings WHERE key = ?").run(`logging_preview_${token}`);
+      deleteSystemSetting(`logging_preview_${token}`);
       const count = Number(db.prepare("DELETE FROM audit_logs WHERE created_at < ?").run(preview.cutoff).changes);
       recordAuditLog({ userId: actorId, action: "logs.cleanup.executed", details: `auditCount=${count}; files=${preview.files.length}` });
       return count;

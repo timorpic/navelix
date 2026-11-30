@@ -92,6 +92,8 @@ export function updateTodoFields(id: string, userId: string, input: TodoPatchInp
 
   if (fields.length === 0) return [];
 
+  fields.push("updated_at = ?");
+  vals.push(Date.now());
   vals.push(id, userId);
 
   return runInTransaction(db, "todo_update", () => {
@@ -359,12 +361,13 @@ export function createTodo(userId: string, input: CreateTodoInput): string {
 
   runInTransaction(db, "todo_create", () => {
     const assignmentsBefore = captureTaskAssignments({ ownerId: userId });
+    const now = Date.now();
     // sort_order 用子查询在 INSERT 内一次性取得，避免 MAX+1 与插入分两步
     db.prepare(
       `INSERT INTO user_todos (
-        id, user_id, title, priority, done, due_date, project_id, assigned_to, assignee_id, assignee_name, created_at, sort_order
+        id, user_id, title, priority, done, due_date, project_id, assigned_to, assignee_id, assignee_name, created_at, updated_at, sort_order
       ) VALUES (
-        ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?,
+        ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?,
         (SELECT COALESCE(MAX(sort_order), -1) + 1 FROM user_todos WHERE user_id = ? AND done = 0)
       )`,
     ).run(
@@ -378,7 +381,8 @@ export function createTodo(userId: string, input: CreateTodoInput): string {
       assigneeId,
       assigneeId,
       assigneeName,
-      Date.now(),
+      now,
+      now,
       userId,
     );
 

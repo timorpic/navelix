@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 /**
  * 弹窗遮罩层 —— 收敛多处重复的遮罩 class，并为调用方提供可选的
@@ -16,6 +16,8 @@ interface OverlayProps {
 }
 
 export default function Overlay({ children, onClose }: OverlayProps) {
+  const pressedBackdrop = useRef(false);
+
   useEffect(() => {
     if (!onClose) return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -28,9 +30,16 @@ export default function Overlay({ children, onClose }: OverlayProps) {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      onMouseDown={onClose
+        ? (event) => {
+            pressedBackdrop.current = event.target === event.currentTarget;
+          }
+        : undefined}
       onClick={onClose
         ? (event) => {
-            if (event.target === event.currentTarget) onClose();
+            const shouldClose = pressedBackdrop.current && event.target === event.currentTarget;
+            pressedBackdrop.current = false;
+            if (shouldClose) onClose();
           }
         : undefined}
     >

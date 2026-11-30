@@ -23,20 +23,10 @@ export function setSystemSetting(key: string, value: string): void {
   `).run(key, String(value), Date.now());
 }
 
-export function setSystemSettings(entries: Record<string, string>): void {
-  const statement = db.prepare(`
-    INSERT INTO system_settings (key, value, updated_at)
-    VALUES (?, ?, ?)
-    ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
-  `);
-  const now = Date.now();
-  for (const [key, value] of Object.entries(entries)) statement.run(key, String(value), now);
-}
-
 export function deleteSystemSetting(key: string): void {
   db.prepare("DELETE FROM system_settings WHERE key = ?").run(key);
 }
 
-export function deleteSystemSettingsLike(pattern: string): void {
-  db.prepare("DELETE FROM system_settings WHERE key LIKE ?").run(pattern);
+export function deleteExpiredSystemSettingsLike(pattern: string, before: number): void {
+  db.prepare("DELETE FROM system_settings WHERE key LIKE ? AND updated_at < ?").run(pattern, before);
 }
