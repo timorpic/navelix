@@ -43,6 +43,8 @@
   批量快照待办补齐指派通知、项目时间戳与优先级归一。
 - 批次 13：`system_settings` 读写统一经 `system-settings.ts` 仓储入口。
 - 批次 14：浏览器缓存与导出共用 `config-secrets` 密钥剔除规则。
+- 批次 15：Provider 薄化为上下文组合；主题、实体操作与工作区状态分别收敛为
+  `use-theme-controller`、`use-workspace-entities`、`use-navelix-workspace`。
 
 ## 待完成
 
@@ -111,6 +113,9 @@
 | 2026-11-30 | `pnpm test:e2e`（批次 13） | 32 项全部通过 |
 | 2026-11-30 | `pnpm test`（批次 14） | 697 项，695 通过，2 项因 CE 环境跳过 |
 | 2026-11-30 | `pnpm build`（批次 14） | 通过 |
+| 2026-11-30 | `pnpm test`（批次 15） | 697 项，695 通过，2 项因 CE 环境跳过 |
+| 2026-11-30 | `pnpm build`（批次 15） | 通过 |
+| 2026-11-30 | `pnpm test:e2e`（批次 15） | 32 项全部通过 |
 
 ## 阻塞与风险
 

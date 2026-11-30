@@ -82,6 +82,7 @@
 - [x] TX-02 共享恢复表与级联删除表清单。
 - [x] DUP-18 `system_settings` 读写统一经仓储入口。
 - [x] DUP-19 配置密钥剔除规则收敛。
+- [x] DUP-20 Provider 薄化并拆分主题/实体/工作区状态。
 - [x] API-03 逐项修正状态码与成功体契约（`ok`/`success` 与幂等删除保留）。
 - [x] BUG-01 移除无消费者的 `keepCopies` 配置。
 

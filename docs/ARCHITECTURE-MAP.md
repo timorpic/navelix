@@ -95,6 +95,7 @@ app (页面 / Route Handler)
 | DUP-16 | 后台卡片表面样式重复 7 处 | 系统与个人设置卡片 | 抽取共享 `Card` | 已收敛 |
 | DUP-18 | `system_settings` 读写散落 | `global-config`、`storage-provider`、`license`、`cloud-backup`、`fingerprint` | 统一仓储入口 | 已收敛 |
 | DUP-19 | 配置密钥剔除两套规则 | `config-persistence`、`admin-system` | 共享 `config-secrets` | 已收敛 |
+| DUP-20 | Provider 过载 | `navelix-provider.tsx` 同时承担状态、主题、保存队列与 context 组装 | Provider 只组合上下文；主题、实体与工作区状态收敛为 Hook | 已收敛 |
 | DEP-01 | 会话常量放在数据库类型模块 | `auth/cookie.ts` 经 `db.ts` 打开数据库 | 移到独立会话常量模块 | 已收敛 |
 | DEP-02 | 初始 Schema 反向依赖迁移层 | `db/schema.ts` 从 `migrations/schema.ts` 取 DDL | DDL 常量下沉到 `db/` | 已收敛 |
 | DEP-03 | 后台 Hook 依赖工作区 Hook | `use-admin-links`、`admin-links-table-card` | 纯类型/状态判断下沉 `lib/` | 已收敛（轮询 Hook 作为共享 UI 能力保留） |
@@ -136,6 +137,8 @@ app (页面 / Route Handler)
   运行时与领域写操作已统一走 `db/transaction.ts`。
 - UI 主要原语（`Card` / `Field` / `Badge` / `Modal` / 空态）已收敛；个别语义化徽章
   变体保留在业务组件内。
+- 工作区状态 Hook（`use-navelix-workspace`）仍集中加载、保存队列与 context 组装；
+  Provider 已薄化，进一步拆分需独立回归。
 - 历史 `user_configs` 行若由 v14 的默认插入创建，可能保留旧默认值
   （`theme='light'`、`link_status_enabled=1`）；无法区分用户主动选择，未做回填。
 - 链接探针特性键统一为 `link_status_monitor`。仓库内无 `link_latency_probe` 的签发或
@@ -161,4 +164,5 @@ app (页面 / Route Handler)
 | 11 | `e0a3274` | 抽取 `Field` / `Badge`；链接探针纯类型与判定下沉 `lib` |
 | 12 | `4a1d5e7` | 移除无效 `keepCopies`；删除 `logger.ts` 垫片；批量快照补齐指派通知与项目时间戳 |
 | 13 | `067a120` | `system_settings` 读写统一经仓储入口 |
-| 14 | 待填 | 配置密钥剔除规则收敛到 `config-secrets` |
+| 14 | `d0554a3` | 配置密钥剔除规则收敛到 `config-secrets` |
+| 15 | 待填 | Provider 薄化为上下文组合；主题、实体与工作区状态收敛为 Hook |
