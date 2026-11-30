@@ -82,14 +82,15 @@ app (页面 / Route Handler)
 | DUP-04 | `TRUST_PROXY` / `NAVELIX_COOKIE_SECURE` 重复解析 | `csrf.ts`、`auth/client-id.ts`、`auth/cookie.ts`、`proxy.ts`、`user/locale` | 集中到环境开关模块 | 已收敛 |
 | DUP-05 | 同一探针能力两个特性键 | `ee-gate.ts` 用 `link_status_monitor`，`api/link-status` 用 `link_latency_probe` | 统一特性键常量 | 已收敛 |
 | DUP-06 | 配置 SQL 默认值与 `configDefault` 不一致 | `user-config-columns.ts` 的 `theme`、`link_status_enabled` | 元数据单一来源并加测试 | 已收敛 |
-| DUP-07 | 待办/项目多套写路径 | `todos-projects.ts`、`user-data.ts` 批量写入、`ai-tools.ts`、`todos/[id]` | 领域写入唯一入口 | 待处理 |
+| DUP-07 | 待办/项目多套写路径 | `todos-projects.ts`、`user-data.ts` 批量写入、`ai-tools.ts`、`todos/[id]` | 领域写入唯一入口 | 进行中（客户端已统一，AI 工具与快照写入待处理） |
 | DUP-08 | 专注计时多实例重复累加 | `dashboard-view`、`focus-stats-widget`、`schedule-overview-column` | 单例计时 + 多订阅 | 已收敛 |
 | DUP-13 | 席位计数内联 SQL | `license.ts` 与 `license-seat-store.ts` | 共享计数模块 | 已收敛 |
 | DUP-09 | 通知读取三处直接 fetch | `admin/page`、`global-search-results`、`use-recent-activities` | 收敛到 `lib/client/notifications` | 已收敛 |
 | DUP-10 | 链接访问记录键与读取分散 | 4 处字面量、多个读取点 | 共享键与读写适配层 | 已收敛 |
 | DUP-11 | 用户态三份 | `admin/page` 请求 `/api/auth/me`，Provider 已持有用户 | 后台消费 Provider | 已收敛 |
 | DUP-14 | 工作区事件名字符串散落 | 6 个组件重复字面量 | 集中事件常量 | 已收敛 |
-| DUP-12 | 卡片/表单/徽章/空态样式重复 | 后台多个卡片与表单 | 设计原语 + 变体 | 待处理 |
+| DUP-12 | 卡片/表单/徽章/空态样式重复 | 后台多个卡片与表单 | 设计原语 + 变体 | 进行中（弹窗与空态已收敛） |
+| DUP-15 | 日程管理面板私有弹窗 | `schedule-admin-panel.tsx` 手写遮罩/标题/关闭 | 复用共享 `Modal` | 已收敛 |
 | DEP-01 | 会话常量放在数据库类型模块 | `auth/cookie.ts` 经 `db.ts` 打开数据库 | 移到独立会话常量模块 | 已收敛 |
 | DEP-02 | 初始 Schema 反向依赖迁移层 | `db/schema.ts` 从 `migrations/schema.ts` 取 DDL | DDL 常量下沉到 `db/` | 已收敛 |
 | DEP-03 | 后台 Hook 依赖工作区 Hook | `use-admin-links`、`admin-links-table-card` | 纯类型/状态判断下沉 `lib/` | 待处理 |
@@ -137,4 +138,5 @@ app (页面 / Route Handler)
 | 0 | `c335c04` | 架构地图、ADR、任务池入库 |
 | 1 | `ebb0ac5` | 共享类型、环境开关、会话常量与 DDL 依赖方向收敛；新增一致性检查 |
 | 2 | `8e1cede` | 许可特性键、配置默认值、专注计时单例、席位计数与路由日志归属收敛 |
-| 3 | 待填 | 通知、链接访问记录、后台用户态与工作区事件收敛到适配层 |
+| 3 | `fa62d13` | 通知、链接访问记录、后台用户态与工作区事件收敛到适配层 |
+| 4 | 待填 | 客户端待办写入统一入口；日程弹窗复用 `Modal`；空态文案本地化 |

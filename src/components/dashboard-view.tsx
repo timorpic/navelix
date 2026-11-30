@@ -1,11 +1,10 @@
 "use client";
 
-import { todoUrl } from "@/lib/todo-url";
-
 import { useTranslations } from "next-intl";
 import { useState, useEffect, useMemo } from "react";
 import type { Category, SiteLink, SystemConfig } from "@/types";
 import { useFocusTracker } from "@/hooks/use-focus-tracker";
+import { useWorkspaceTodos } from "@/hooks/use-workspace-todos";
 import { useNavelixData } from "@/context/navelix-context";
 import { readLinkUsage, subscribeLinkUsage } from "@/lib/client/link-usage";
 import type { LinkUsageMap } from "@/lib/link-usage";
@@ -42,7 +41,8 @@ export default function DashboardView({
   const maxWeeklyHours = Math.max(...weeklyData, 4);
 
   // 2. 项目与待办数据 (Projects & Todos) — 从 NavelixProvider 统一读取
-  const { projects, todos, refreshData, mutateWorkspace } = useNavelixData();
+  const { projects, todos, refreshData } = useNavelixData();
+  const { toggleTodo } = useWorkspaceTodos();
 
   // 3. 链路探针与服务健康度检测 (Link Status & Services)
   // statuses 由 page.tsx 统一实例化 useLinkStatus 并通过 props 注入，
@@ -74,20 +74,6 @@ export default function DashboardView({
 
   // 6. 项目交付比率与生命周期分布 (Project Delivery & Distribution)
   const projectMetrics = useMemo(() => computeProjectMetrics(projects), [projects]);
-
-  // 切换待办完成状态
-  const handleToggleTodo = async (id: string, done: boolean, ownerId?: string) => {
-    try {
-      const res = await mutateWorkspace(todoUrl(id, ownerId), {
-        method: "PATCH",
-        body: { done: !done },
-      });
-      if (!res.ok) return;
-      refreshData();
-    } catch {
-      // ignore
-    }
-  };
 
   return (
     <div className="flex flex-col gap-6 animate-fadeIn pb-12">
@@ -379,7 +365,7 @@ export default function DashboardView({
                     <input
                       type="checkbox"
                       checked={item.done}
-                      onChange={() => handleToggleTodo(item.id, item.done, item.ownerId)}
+                      onChange={() => toggleTodo(item.id, item.done, item.ownerId)}
                       className="w-4 h-4 rounded text-[#00C776] focus:ring-[#00C776] border-gray-300 dark:border-slate-600 cursor-pointer"
                     />
                     <div className="min-w-0">

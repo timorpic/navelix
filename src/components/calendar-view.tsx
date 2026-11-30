@@ -1,7 +1,5 @@
 "use client";
 
-import { todoUrl } from "@/lib/todo-url";
-
 import { useTranslations } from "next-intl";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import type { TodoItem, WorkspaceMember } from "@/types";
@@ -13,6 +11,7 @@ import IcalExportModal from "./ical-export-modal";
 import AiScheduleModal from "./ai-schedule-modal";
 import ScheduleEditModal from "./schedule-edit-modal";
 import { useAiSchedule } from "@/hooks/use-ai-schedule";
+import { useWorkspaceTodos } from "@/hooks/use-workspace-todos";
 
 type CalendarViewMode = "month" | "week" | "today";
 
@@ -41,6 +40,7 @@ export default function CalendarView() {
   };
 
   const { todos, projects, refreshData, hydrated, mutateWorkspace } = useNavelixData();
+  const { toggleTodo } = useWorkspaceTodos();
   const [members, setMembers] = useState<WorkspaceMember[]>([]);
 
   // Quick add form state
@@ -191,19 +191,6 @@ export default function CalendarView() {
         refreshData();
         pushNotification(tx("schedule_created_278d4cc2"), newTitle.trim(), "calendar");
       }
-    } catch {
-      // ignore
-    }
-  };
-
-  const handleToggleTodo = async (id: string, done: boolean, ownerId?: string) => {
-    try {
-      const res = await mutateWorkspace(todoUrl(id, ownerId), {
-        method: "PATCH",
-        body: { done: !done },
-      });
-      if (!res.ok) return;
-      refreshData();
     } catch {
       // ignore
     }
@@ -525,7 +512,7 @@ export default function CalendarView() {
                           <input
                             type="checkbox"
                             checked={t.done}
-                            onChange={() => handleToggleTodo(t.id, t.done, t.ownerId)}
+                            onChange={() => toggleTodo(t.id, t.done, t.ownerId)}
                             className="w-3.5 h-3.5 rounded text-[#00C776] focus:ring-[#00C776] cursor-pointer"
                           />
                           <span
@@ -567,7 +554,7 @@ export default function CalendarView() {
                           <input
                             type="checkbox"
                             checked={t.done}
-                            onChange={() => handleToggleTodo(t.id, t.done, t.ownerId)}
+                            onChange={() => toggleTodo(t.id, t.done, t.ownerId)}
                             className="w-3.5 h-3.5 rounded text-[#00C776] focus:ring-[#00C776] cursor-pointer"
                           />
                           <span
@@ -609,7 +596,7 @@ export default function CalendarView() {
                           <input
                             type="checkbox"
                             checked={t.done}
-                            onChange={() => handleToggleTodo(t.id, t.done, t.ownerId)}
+                            onChange={() => toggleTodo(t.id, t.done, t.ownerId)}
                             className="w-3.5 h-3.5 rounded text-[#00C776] focus:ring-[#00C776] cursor-pointer"
                           />
                           <span
@@ -751,7 +738,7 @@ export default function CalendarView() {
                               <input
                                 type="checkbox"
                                 checked={t.done}
-                                onChange={() => handleToggleTodo(t.id, t.done, t.ownerId)}
+                                onChange={() => toggleTodo(t.id, t.done, t.ownerId)}
                                 className="mt-0.5 w-3 h-3 rounded text-[#00C776] focus:ring-[#00C776] cursor-pointer"
                               />
                               <span
@@ -897,7 +884,7 @@ export default function CalendarView() {
                     <input
                       type="checkbox"
                       checked={item.done}
-                      onChange={() => handleToggleTodo(item.id, item.done, item.ownerId)}
+                      onChange={() => toggleTodo(item.id, item.done, item.ownerId)}
                       className="w-4 h-4 rounded text-[#00C776] focus:ring-[#00C776] cursor-pointer"
                     />
                   </div>

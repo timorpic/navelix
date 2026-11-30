@@ -72,7 +72,8 @@
 
 ### P2：UI 原语与长期治理
 
-- [ ] DUP-12 抽取 Card / Field / Badge / EmptyState 原语并迁移重复样式。
+- [ ] DUP-12 抽取 Card / Field / Badge / EmptyState 原语并迁移重复样式（弹窗与空态已收敛）。
+- [x] DUP-15 日程管理面板复用共享 `Modal`。
 - [ ] DEP-03 后台 Hook 不依赖工作区 Hook，纯状态判断下沉 `lib/`。
 - [ ] TX-01 统一事务封装。
 - [ ] TX-02 共享恢复表与级联删除表清单。

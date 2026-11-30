@@ -8,6 +8,7 @@ import type { TodoItem } from "@/types";
 import { useNavelixData } from "@/context/navelix-context";
 import { toLocalDateStr } from "@/lib/date-utils";
 import ConfirmDialog from "./confirm-dialog";
+import Modal from "./modal";
 
 export default function ScheduleAdminPanel() {
   const tx = useTranslations();
@@ -343,22 +344,12 @@ export default function ScheduleAdminPanel() {
       )}
 
       {/* Add / Edit Schedule Modal */}
-      {showModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 w-full max-w-md shadow-2xl border border-gray-100 dark:border-slate-700 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-slate-700">
-              <h3 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-1.5">
-                <span>📅</span>
-                <span>{editingSchedule ? tx("edit_schedule_a564a40b") : tx("new_calendar_entry_dbfa0a33")}</span>
-              </h3>
-              <button
-                onClick={() => setShowModal(false)}
-                className="text-gray-400 hover:text-gray-600 dark:hover:text-white text-base cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
+      <Modal
+        open={showModal}
+        title={`📅 ${editingSchedule ? tx("edit_schedule_a564a40b") : tx("new_calendar_entry_dbfa0a33")}`}
+        onClose={() => setShowModal(false)}
+        manageFocus
+      >
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Title */}
               <div>
@@ -461,9 +452,7 @@ export default function ScheduleAdminPanel() {
                   {tx("save_schedule_c0a55a7b")}</button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </Modal>
 
       {/* Delete Confirmation */}
       <ConfirmDialog

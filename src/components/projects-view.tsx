@@ -1,7 +1,5 @@
 "use client";
 
-import { todoUrl } from "@/lib/todo-url";
-
 import { useTranslations } from "next-intl";
 import React, { useState, useEffect, useCallback } from "react";
 import type { Project, WorkspaceMember } from "@/types";
@@ -9,6 +7,7 @@ import { useNavelixData } from "@/context/navelix-context";
 import { pushNotification } from "@/lib/client/notifications";
 import { WORKSPACE_UPDATED_EVENT } from "@/lib/client/events";
 import { useConfirm } from "@/hooks/use-confirm";
+import { useWorkspaceTodos } from "@/hooks/use-workspace-todos";
 import ConfirmDialog from "./confirm-dialog";
 import ProjectGanttView from "./project-gantt-view";
 import { useGantt } from "@/hooks/use-gantt";
@@ -55,6 +54,7 @@ export default function ProjectsView() {
   const confirmDialog = useConfirm();
   const [viewTab, setViewTab] = useState<ProjectViewTab>("cards");
   const { projects, todos, refreshData, hydrated, mutateWorkspace } = useNavelixData();
+  const { toggleTodo } = useWorkspaceTodos();
   const [members, setMembers] = useState<WorkspaceMember[]>([]);
   // AI 拆解草稿：任务列表、微调操作与同步开关全部由 hook 持有
   const ai = useAiBreakdown(members);
@@ -278,20 +278,6 @@ export default function ProjectsView() {
       refreshData();
     } catch {
       pushNotification(tx("delete_failed_8a7bf43e"), tx("network_error_try_again_later_c59e54b9"), "project");
-    }
-  };
-
-  // Toggle todo done right inside project view
-  const handleToggleTodo = async (id: string, done: boolean, ownerId?: string) => {
-    try {
-      const res = await mutateWorkspace(todoUrl(id, ownerId), {
-        method: "PATCH",
-        body: { done: !done },
-      });
-      if (!res.ok) return;
-      refreshData();
-    } catch {
-      // ignore
     }
   };
 
@@ -656,7 +642,7 @@ export default function ProjectsView() {
                               <input
                                 type="checkbox"
                                 checked={t.done}
-                                onChange={() => handleToggleTodo(t.id, t.done, t.ownerId)}
+                                onChange={() => toggleTodo(t.id, t.done, t.ownerId)}
                                 className="w-3.5 h-3.5 rounded text-[#00C776] focus:ring-[#00C776] border-gray-300 cursor-pointer"
                               />
                               <span
@@ -699,7 +685,7 @@ export default function ProjectsView() {
           projects={projects}
           getProjectTodos={getProjectTodos}
           doneCount={doneCount}
-          onToggleTodo={handleToggleTodo}
+          onToggleTodo={toggleTodo}
           onEditProject={handleEdit}
         />
       )}
