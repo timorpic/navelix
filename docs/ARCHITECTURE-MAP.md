@@ -87,7 +87,7 @@ app (页面 / Route Handler)
 | DUP-13 | 席位计数内联 SQL | `license.ts` 与 `license-seat-store.ts` | 共享计数模块 | 已收敛 |
 | DUP-09 | 通知读取三处直接 fetch | `admin/page`、`global-search-results`、`use-recent-activities` | 收敛到 `lib/client/notifications` | 已收敛 |
 | DUP-10 | 链接访问记录键与读取分散 | 4 处字面量、多个读取点 | 共享键与读写适配层 | 已收敛 |
-| DUP-11 | 用户态三份 | `admin/page` 请求 `/api/auth/me`，Provider 已持有用户 | 后台消费 Provider | 已收敛 |
+| DUP-11 | 用户态三份 | `admin/page` 与 `use-admin-profile-account` 各自请求 `/api/auth/me` | 后台消费 Provider | 已收敛 |
 | DUP-14 | 工作区事件名字符串散落 | 6 个组件重复字面量 | 集中事件常量 | 已收敛 |
 | DUP-12 | 卡片/表单/徽章/空态样式重复 | 后台多个卡片与表单 | 设计原语 + 变体 | 进行中（弹窗与空态已收敛） |
 | DUP-15 | 日程管理面板私有弹窗 | `schedule-admin-panel.tsx` 手写遮罩/标题/关闭 | 复用共享 `Modal` | 已收敛 |
@@ -100,6 +100,8 @@ app (页面 / Route Handler)
 | API-01 | 请求体上限仅部分路由生效 | 7 个路由使用 `readLimitedJson`，其余裸 `req.json()` | 统一请求体入口 | 待处理 |
 | API-02 | 错误 `code` 由中文文案反查 | `localized-json.ts` 依赖 `source-index.json` | 动态错误显式传 `code` | 待处理 |
 | API-03 | 状态码与成功体不一致 | 404/502、`ok`/`success` | 逐项按契约修正 | 待处理 |
+| ENF-01 | API 路由日志覆盖 | 日志端点外的路由均需 `withRequestLogging` | AST/文本检查固定 | 已收敛 |
+| ENF-02 | 客户端数据访问入口 | 通知与当前用户读取必须经 `lib/client` | 文本检查固定 | 已收敛 |
 | TX-01 | 事务封装不统一 | `BEGIN IMMEDIATE`、`SAVEPOINT` 各自实现 | 单一事务助手 | 待处理 |
 | TX-02 | 恢复表与级联删除表各维护一份 | `db-restore.ts`、`admin-users.ts` | 共享表清单 | 待处理 |
 
@@ -140,4 +142,5 @@ app (页面 / Route Handler)
 | 2 | `8e1cede` | 许可特性键、配置默认值、专注计时单例、席位计数与路由日志归属收敛 |
 | 3 | `fa62d13` | 通知、链接访问记录、后台用户态与工作区事件收敛到适配层 |
 | 4 | `835706e` | 客户端待办写入统一入口；日程弹窗复用 `Modal`；空态文案本地化 |
-| 5 | 待填 | AI 工具与待办删除改走领域写入口；新增 AI 写路径回归测试 |
+| 5 | `78007cb` | AI 工具与待办删除改走领域写入口；新增 AI 写路径回归测试 |
+| 6 | 待填 | 后台资料态复用 Provider；新增 API 日志与客户端数据访问约束 |

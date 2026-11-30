@@ -2,10 +2,10 @@
 
 import { useText } from "@/hooks/use-text";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavelixData } from "@/context/navelix-context";
 import {
   parseProfileSaveResult,
-  parseProfileUser,
   profileInputsFrom,
   validatePasswordChange,
   type ApiTokenRow,
@@ -81,8 +81,20 @@ export function useAdminProfileAccount({
 }: UseAdminProfileAccountOptions): UseAdminProfileAccountResult {
   const tx = useTranslations();
   const text = useText();
-  // ── Current user ──
-  const [currentUser, setCurrentUser] = useState<ProfileUser | null>(null);
+  const { user, refreshData } = useNavelixData();
+  const currentUser = useMemo<ProfileUser | null>(
+    () => user
+      ? {
+          username: user.username,
+          displayName: user.displayName,
+          role: user.role,
+          avatar: user.avatar,
+          email: user.email,
+          bio: user.bio,
+        }
+      : null,
+    [user],
+  );
 
   // ── Profile form state ──
   const [profileDisplayNameInput, setProfileDisplayNameInput] = useState("");
@@ -110,19 +122,6 @@ export function useAdminProfileAccount({
   const [loadingTokens, setLoadingTokens] = useState(false);
   const [newTokenNameInput, setNewTokenNameInput] = useState("");
   const [createdSecretToken, setCreatedSecretToken] = useState("");
-
-  const fetchUser = useCallback(async () => {
-    try {
-      const res = await fetch("/api/auth/me");
-      const data = await res.json();
-      const user = parseProfileUser(data);
-      setCurrentUser(user);
-      return user;
-    } catch {
-      setCurrentUser(null);
-      return null;
-    }
-  }, []);
 
   const fetchSessions = useCallback(async () => {
     try {
@@ -243,7 +242,7 @@ export function useAdminProfileAccount({
         const data = await res.json();
         const outcome = parseProfileSaveResult(res.ok, data);
         if (outcome.ok) {
-          setCurrentUser(outcome.user);
+          refreshData();
           setProfilePasswordNotice(text(outcome.notice));
           notify(tx("my_account_78c6e04f"), tx("profile_and_bio_saved_2cd7352d"));
         } else {
@@ -253,7 +252,7 @@ export function useAdminProfileAccount({
         setProfilePasswordNotice(tx("failed_to_update_profile_90539276"));
       }
     },
-    [notify, tx, text],
+    [notify, refreshData, tx, text],
   );
 
   const handleModalPasswordSave = useCallback(
@@ -280,7 +279,7 @@ export function useAdminProfileAccount({
         });
         const data = await res.json();
         if (res.ok && data.user) {
-          setCurrentUser(data.user);
+          refreshData();
           setModalPasswordNotice(tx("password_changed_adbcaa5a"));
           notify(tx("my_account_78c6e04f"), tx("sign_in_password_updated_successfully_aa9bf492"));
           updateConfig({ securitySetupDone: true });
@@ -298,7 +297,7 @@ export function useAdminProfileAccount({
         setModalPasswordNotice(tx("network_or_server_error_update_failed_0c94fbbc"));
       }
     },
-    [modalOldPassword, modalNewPassword, modalConfirmPassword, notify, updateConfig, tx],
+    [modalOldPassword, modalNewPassword, modalConfirmPassword, notify, refreshData, updateConfig, tx],
   );
 
   const handleAvatarSave = useCallback(
@@ -312,7 +311,7 @@ export function useAdminProfileAccount({
         });
         const data = await res.json();
         if (res.ok && data.user) {
-          setCurrentUser(data.user);
+          refreshData();
           notify(tx("system_settings_68ea5dd4"), tx("avatar_updated_ca41b3cb"));
         } else {
           flash(data.message || data.error || tx("failed_to_save_avatar_c88b32f6"));
@@ -321,24 +320,26 @@ export function useAdminProfileAccount({
         flash(tx("failed_to_save_avatar_c88b32f6"));
       }
     },
-    [avatarDraft, notify, flash, tx],
+    [avatarDraft, notify, flash, refreshData, tx],
   );
 
-  // Initial load + sync form inputs from user
+  // Sync form inputs from the Provider's user, which is also refreshed after saves.
+  useEffect(() => {
+    if (!user) return;
+    queueMicrotask(() => {
+      const inputs: ProfileFormInputs = profileInputsFrom(user);
+      setProfileDisplayNameInput(inputs.displayName);
+      setProfileEmailInput(inputs.email);
+      setProfileBioInput(inputs.bio);
+    });
+  }, [user]);
+
   useEffect(() => {
     queueMicrotask(() => {
-      fetchUser().then((user) => {
-        if (user) {
-          const inputs: ProfileFormInputs = profileInputsFrom(user);
-          setProfileDisplayNameInput(inputs.displayName);
-          setProfileEmailInput(inputs.email);
-          setProfileBioInput(inputs.bio);
-        }
-      });
       fetchSessions();
       fetchApiTokens();
     });
-  }, [fetchUser, fetchSessions, fetchApiTokens]);
+  }, [fetchSessions, fetchApiTokens]);
 
   // Session refresh + drafts when avatar modal opens
   useEffect(() => {

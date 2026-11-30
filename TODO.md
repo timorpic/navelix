@@ -64,6 +64,8 @@
 - [x] DUP-09 通知读取收敛到 `lib/client/notifications`。
 - [x] DUP-10 链接访问记录键、读取与订阅收敛。
 - [x] DUP-11 后台消费 Provider 用户态，移除重复 `/api/auth/me`。
+- [x] ENF-01 API 路由日志覆盖约束。
+- [x] ENF-02 客户端通知与当前用户读取入口约束。
 - [x] DUP-14 工作区事件名收敛到共享常量。
 - [x] BUG-02 删除恢复后的冗余迁移调用。
 - [x] BUG-03 修正后台 Telegram 路由日志归属。

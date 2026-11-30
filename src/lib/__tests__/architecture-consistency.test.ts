@@ -85,6 +85,38 @@ describe("environment flags are parsed in one place", () => {
   });
 });
 
+describe("API and client data access stay behind shared entry points", () => {
+  const logRoutes = new Set([
+    "app/api/admin/logs/cleanup-preview/route.ts",
+    "app/api/admin/logs/cleanup/route.ts",
+    "app/api/admin/logs/export/route.ts",
+    "app/api/admin/logs/[id]/route.ts",
+    "app/api/admin/logs/route.ts",
+    "app/api/admin/logs/settings/route.ts",
+    "app/api/admin/logs/stats/route.ts",
+    "app/api/logs/frontend/route.ts",
+  ]);
+
+  it("wraps every API route with request logging except log endpoints", () => {
+    const missing = files
+      .filter(file => /^app\/api\/.+\/route\.ts$/.test(relative(file)))
+      .filter(file => !read(file).includes("withRequestLogging") && !logRoutes.has(relative(file)))
+      .map(relative);
+    assert.deepEqual(missing, []);
+  });
+
+  it("keeps notification and current-user reads behind lib/client adapters", () => {
+    const hits = files
+      .filter(file => {
+        const name = relative(file);
+        return name.startsWith("components/") || name.startsWith("hooks/") || name.startsWith("app/(app)/");
+      })
+      .filter(file => /fetch\(\s*["'`]\/(api\/notifications|api\/auth\/me)/.test(read(file)))
+      .map(relative);
+    assert.deepEqual(hits, []);
+  });
+});
+
 describe("low-level modules keep their dependency direction", () => {
   it("does not import the migration layer from the initial schema", () => {
     const schema = read(path.join(root, "lib/db/schema.ts"));
