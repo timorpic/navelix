@@ -52,7 +52,7 @@
 
 - [x] DUP-05 统一链接探针许可特性键（`link_status_monitor` / `link_latency_probe`）。
 - [x] DUP-06 对齐配置 SQL 默认值与 `configDefault`，并加一致性测试。
-- [ ] DUP-07 待办/项目写入收敛到 `todos-projects`，移除 AI 工具与路由的旁路写。
+- [ ] DUP-07 待办/项目写入收敛到 `todos-projects`（AI 工具与路由已完成，批量快照待处理）。
 - [x] DUP-08 专注计时改为页面内单例，消除重复累加。
 - [x] DUP-01/02/03 收敛 `ConfigInput`、`LinkUsageMap`、`LicensePayload`。
 - [x] DUP-04 集中环境开关解析。

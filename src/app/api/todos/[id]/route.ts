@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { emitUserEvent } from "@/lib/events";
 import { resolveTodoOwner } from "@/lib/todo-store";
-import { updateTodoFields } from "@/lib/todos-projects";
+import { deleteTodo, updateTodoFields } from "@/lib/todos-projects";
 import {
   readExpectedRevision,
   withWorkspaceRevision,
@@ -126,7 +126,7 @@ async function DELETEHandler(
   let revision: string;
   try {
     ({ revision } = withWorkspaceRevision(userId, expected, () => {
-      db.prepare("DELETE FROM user_todos WHERE id = ? AND user_id = ?").run(id, ownerId);
+      deleteTodo(id, ownerId);
     }));
   } catch (err) {
     return conflict(err);

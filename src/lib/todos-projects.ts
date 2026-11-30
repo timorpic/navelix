@@ -153,6 +153,19 @@ export function deleteProjectCascade(projectId: string, userId: string): void {
   });
 }
 
+/** 删除单条待办（单事务），返回标题；不存在或无权时返回 null。 */
+export function deleteTodo(id: string, userId: string): string | null {
+  return runInTransaction("todo_delete", () => {
+    const row = db
+      .prepare("SELECT title FROM user_todos WHERE id = ? AND user_id = ?")
+      .get(id, userId) as { title: string } | undefined;
+    if (!row) return null;
+    db.prepare("DELETE FROM user_todos WHERE id = ? AND user_id = ?").run(id, userId);
+    writeLog({ category: "workspace", event: "todo.deleted", kind: "business", actorId: userId, subjectId: id, details: {} });
+    return row.title;
+  });
+}
+
 export interface ProjectMilestoneInput {
   id?: string;
   title: string;
