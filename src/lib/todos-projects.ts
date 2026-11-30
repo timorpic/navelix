@@ -14,6 +14,13 @@ import { runInTransaction } from "./db/transaction.ts";
  * （与 `admin-users.ts` 同一思路）。
  */
 
+export type TodoPriority = "high" | "medium" | "low";
+
+/** 待办优先级唯一归一规则：仅 high/low 保留，其余归为 medium。 */
+export function normalizePriority(value: unknown): TodoPriority {
+  return value === "high" || value === "low" ? value : "medium";
+}
+
 export interface TodoPatchInput {
   done?: boolean | number;
   title?: unknown;
@@ -51,7 +58,7 @@ export function updateTodoFields(id: string, userId: string, input: TodoPatchInp
   }
   if (input.priority !== undefined) {
     fields.push("priority = ?");
-    vals.push(String(input.priority));
+    vals.push(normalizePriority(input.priority));
     changed.push("priority");
   }
   if (input.dueDate !== undefined) {
@@ -344,8 +351,7 @@ export interface CreateTodoInput {
 export function createTodo(userId: string, input: CreateTodoInput): string {
   const id = `todo-${randomUUID()}`;
   const title = String(input.title || "").trim();
-  const priority =
-    input.priority === "high" || input.priority === "low" ? input.priority : "medium";
+  const priority = normalizePriority(input.priority);
   const dueDate = input.dueDate ? String(input.dueDate).slice(0, 10) : "";
   const projectId = input.projectId ? String(input.projectId).trim() : "";
   const assigneeId = input.assigneeId ? String(input.assigneeId).trim() : "";

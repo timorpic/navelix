@@ -9,6 +9,7 @@ import { encryptSecret } from "./secret.ts";
 import { applyEEGateToConfig } from "./ee-gate.ts";
 import { runInTransaction } from "./db/transaction.ts";
 import { captureTaskAssignments, enqueueChangedAssignments } from "./personal-telegram.ts";
+import { normalizePriority } from "./todos-projects.ts";
 import {
   USER_CONFIG_MAPPED_COLUMNS,
   isGlobalScoped,
@@ -416,7 +417,7 @@ export function saveUserTodos(userId: string, items: TodoInput[]): void {
     incomingProjects.set(todoId, projectId);
     const assignedTo = String(t.assignedTo || t.assigneeId || "");
     const assigneeName = String(t.assigneeName || "");
-    const priority = t.priority === "high" || t.priority === "low" ? t.priority : "medium";
+    const priority = normalizePriority(t.priority);
     upsert.run(
       todoId,
       userId,

@@ -45,6 +45,7 @@
 - 批次 14：浏览器缓存与导出共用 `config-secrets` 密钥剔除规则。
 - 批次 15：Provider 薄化为上下文组合；主题、实体操作与工作区状态分别收敛为
   `use-theme-controller`、`use-workspace-entities`、`use-navelix-workspace`。
+- 批次 16：待办优先级归一收敛为 `todos-projects.normalizePriority`。
 
 ## 待完成
 
@@ -116,6 +117,9 @@
 | 2026-11-30 | `pnpm test`（批次 15） | 697 项，695 通过，2 项因 CE 环境跳过 |
 | 2026-11-30 | `pnpm build`（批次 15） | 通过 |
 | 2026-11-30 | `pnpm test:e2e`（批次 15） | 32 项全部通过 |
+| 2026-11-30 | `pnpm test`（批次 16） | 699 项，697 通过，2 项因 CE 环境跳过 |
+| 2026-11-30 | `pnpm build`（批次 16） | 通过 |
+| 2026-11-30 | `pnpm test:e2e`（批次 16） | 32 项全部通过 |
 
 ## 阻塞与风险
 

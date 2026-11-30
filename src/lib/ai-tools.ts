@@ -6,6 +6,7 @@ import {
   deleteProjectCascade,
   deleteTodo,
   updateProject,
+  normalizePriority,
   updateTodoFields,
   type ProjectPatchInput,
   type TodoPatchInput,
@@ -48,10 +49,6 @@ function str(v: unknown, fallback = ""): string {
 
 function bool(v: unknown): boolean {
   return v === true || v === 1 || v === "1" || v === "true";
-}
-
-function normalizePriority(v: unknown): "high" | "medium" | "low" {
-  return v === "high" || v === "low" ? v : "medium";
 }
 
 function runCreateTodo(userId: string, args: Record<string, unknown>): AiToolExecResult {

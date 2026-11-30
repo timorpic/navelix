@@ -55,6 +55,13 @@ function projectUpdatedAt(pid: string): number {
 }
 
 describe("updateTodoFields", () => {
+  it("normalizes unknown priority values to medium", () => {
+    const uid = seedUser();
+    const tid = seedTodo(uid);
+    assert.deepEqual(updateTodoFields(tid, uid, { priority: "urgent" }), ["priority"]);
+    assert.equal(db.prepare("SELECT priority FROM user_todos WHERE id = ?").get(tid)?.priority, "medium");
+  });
+
   it("无字段时返回空数组且不写库", () => {
     const uid = seedUser();
     const tid = seedTodo(uid);

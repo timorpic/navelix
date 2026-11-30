@@ -45,6 +45,7 @@ describe("shared contracts have a single definition", () => {
     ["FOCUS_TRACKER_KEY", /export\s+const\s+FOCUS_TRACKER_KEY\b/, "lib/focus-stats.ts"],
     ["WORKSPACE_UPDATED_EVENT", /export\s+const\s+WORKSPACE_UPDATED_EVENT\b/, "lib/client/events.ts"],
     ["getStatusType", /export\s+function\s+getStatusType\b/, "lib/link-status.ts"],
+    ["normalizePriority", /export\s+function\s+normalizePriority\b/, "lib/todos-projects.ts"],
   ];
 
   for (const [name, pattern, owner] of definitions) {

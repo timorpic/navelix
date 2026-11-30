@@ -96,6 +96,8 @@ app (页面 / Route Handler)
 | DUP-18 | `system_settings` 读写散落 | `global-config`、`storage-provider`、`license`、`cloud-backup`、`fingerprint` | 统一仓储入口 | 已收敛 |
 | DUP-19 | 配置密钥剔除两套规则 | `config-persistence`、`admin-system` | 共享 `config-secrets` | 已收敛 |
 | DUP-20 | Provider 过载 | `navelix-provider.tsx` 同时承担状态、主题、保存队列与 context 组装 | Provider 只组合上下文；主题、实体与工作区状态收敛为 Hook | 已收敛 |
+| DUP-21 | 待办优先级归一多份 | `todos-projects`、`ai-tools`、`user-data` | 单一 `normalizePriority` | 已收敛 |
+| DUP-22 | 通知来源为开放字符串 | `notification-store`、`recent-activities` | 保留（REST API 文档允许自定义 source，读侧兼容历史关键词） | 保留 |
 | DEP-01 | 会话常量放在数据库类型模块 | `auth/cookie.ts` 经 `db.ts` 打开数据库 | 移到独立会话常量模块 | 已收敛 |
 | DEP-02 | 初始 Schema 反向依赖迁移层 | `db/schema.ts` 从 `migrations/schema.ts` 取 DDL | DDL 常量下沉到 `db/` | 已收敛 |
 | DEP-03 | 后台 Hook 依赖工作区 Hook | `use-admin-links`、`admin-links-table-card` | 纯类型/状态判断下沉 `lib/` | 已收敛（轮询 Hook 作为共享 UI 能力保留） |
@@ -165,4 +167,5 @@ app (页面 / Route Handler)
 | 12 | `4a1d5e7` | 移除无效 `keepCopies`；删除 `logger.ts` 垫片；批量快照补齐指派通知与项目时间戳 |
 | 13 | `067a120` | `system_settings` 读写统一经仓储入口 |
 | 14 | `d0554a3` | 配置密钥剔除规则收敛到 `config-secrets` |
-| 15 | 待填 | Provider 薄化为上下文组合；主题、实体与工作区状态收敛为 Hook |
+| 15 | `311e156` | Provider 薄化为上下文组合；主题、实体与工作区状态收敛为 Hook |
+| 16 | 待填 | 待办优先级归一收敛为单一函数 |
