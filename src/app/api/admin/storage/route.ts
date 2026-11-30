@@ -86,7 +86,6 @@ async function POSTHandler(req: NextRequest) {
         ? body.webdavPassword.trim()
         : existing.webdavPassword || "",
     autoBackupDaily: Boolean(body.autoBackupDaily),
-    keepCopies: typeof body.keepCopies === "number" ? body.keepCopies : 7,
     encryptionPassphrase:
       body.encryptionPassphrase && !body.encryptionPassphrase.includes("••")
         ? body.encryptionPassphrase.trim()

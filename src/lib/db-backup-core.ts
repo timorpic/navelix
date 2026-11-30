@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
-import { logger } from "./logger.ts";
+import { writeLog } from "./logging/events.ts";
 import { resolveDataDir } from "./data-dir.ts";
 
 /**
@@ -85,7 +85,7 @@ export function createPhysicalBackup(db: DatabaseSync): BackupOutcome {
     };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    logger.error("backup failed", { error: message });
+    writeLog({ category: "backup", event: "backup.failed", level: "error", outcome: "failed", message: "backup failed", details: { error: message } });
     return { ok: false, error: message };
   }
 }

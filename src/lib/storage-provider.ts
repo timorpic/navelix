@@ -21,7 +21,6 @@ export interface CloudStorageConfig {
   webdavPassword?: string;
   // General Options
   autoBackupDaily?: boolean;
-  keepCopies?: number;
   encryptionPassphrase?: string;
   updatedAt?: number;
 }
@@ -44,7 +43,7 @@ export function getCloudStorageConfig(): CloudStorageConfig {
       .prepare("SELECT value FROM system_settings WHERE key = ?")
       .get(SETTINGS_KEY) as { value: string } | undefined;
     if (!row?.value) {
-      return { enabled: false, type: "none", keepCopies: 7 };
+      return { enabled: false, type: "none" };
     }
     const parsed = JSON.parse(row.value) as CloudStorageConfig;
     if (parsed.s3SecretKey) {
@@ -58,7 +57,7 @@ export function getCloudStorageConfig(): CloudStorageConfig {
     }
     return parsed;
   } catch {
-    return { enabled: false, type: "none", keepCopies: 7 };
+    return { enabled: false, type: "none" };
   }
 }
 

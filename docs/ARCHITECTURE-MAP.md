@@ -83,7 +83,7 @@ app (页面 / Route Handler)
 | DUP-04 | `TRUST_PROXY` / `NAVELIX_COOKIE_SECURE` 重复解析 | `csrf.ts`、`auth/client-id.ts`、`auth/cookie.ts`、`proxy.ts`、`user/locale` | 集中到环境开关模块 | 已收敛 |
 | DUP-05 | 同一探针能力两个特性键 | `ee-gate.ts` 用 `link_status_monitor`，`api/link-status` 用 `link_latency_probe` | 统一特性键常量 | 已收敛 |
 | DUP-06 | 配置 SQL 默认值与 `configDefault` 不一致 | `user-config-columns.ts` 的 `theme`、`link_status_enabled` | 元数据单一来源并加测试 | 已收敛 |
-| DUP-07 | 待办/项目多套写路径 | `todos-projects.ts`、`user-data.ts` 批量写入、`ai-tools.ts`、`todos/[id]` | 领域写入唯一入口 | 进行中（AI 工具与路由已统一，批量快照待处理） |
+| DUP-07 | 待办/项目多套写路径 | `todos-projects.ts`、`user-data.ts` 批量写入、`ai-tools.ts`、`todos/[id]` | 领域写入唯一入口 | 已收敛 |
 | DUP-08 | 专注计时多实例重复累加 | `dashboard-view`、`focus-stats-widget`、`schedule-overview-column` | 单例计时 + 多订阅 | 已收敛 |
 | DUP-13 | 席位计数内联 SQL | `license.ts` 与 `license-seat-store.ts` | 共享计数模块 | 已收敛 |
 | DUP-09 | 通知读取三处直接 fetch | `admin/page`、`global-search-results`、`use-recent-activities` | 收敛到 `lib/client/notifications` | 已收敛 |
@@ -96,7 +96,7 @@ app (页面 / Route Handler)
 | DEP-01 | 会话常量放在数据库类型模块 | `auth/cookie.ts` 经 `db.ts` 打开数据库 | 移到独立会话常量模块 | 已收敛 |
 | DEP-02 | 初始 Schema 反向依赖迁移层 | `db/schema.ts` 从 `migrations/schema.ts` 取 DDL | DDL 常量下沉到 `db/` | 已收敛 |
 | DEP-03 | 后台 Hook 依赖工作区 Hook | `use-admin-links`、`admin-links-table-card` | 纯类型/状态判断下沉 `lib/` | 已收敛（轮询 Hook 作为共享 UI 能力保留） |
-| BUG-01 | `keepCopies` 配置无消费者 | `storage-provider`、`admin-pro`、`admin/storage` | 产品决策待确认 | 待确认 |
+| BUG-01 | `keepCopies` 配置无消费者 | `storage-provider`、`admin-pro`、`admin/storage` | 移除无效配置 | 已收敛（EE 驱动契约无远端删除能力） |
 | BUG-02 | 恢复后重复迁移 | `admin/backup` 在快照已迁移后再次 `runMigrations` | 删除冗余调用 | 已收敛 |
 | BUG-03 | 后台 Telegram 路由日志归属错标 | `admin/telegram` 重导出用户路由 | 提取共享处理器并分别包裹 | 已收敛 |
 | API-01 | 请求体上限仅部分路由生效 | 7 个路由使用 `readLimitedJson`，其余裸 `req.json()` | 统一请求体入口 | 已收敛 |
@@ -130,18 +130,15 @@ app (页面 / Route Handler)
 
 ## 9. 已知限制
 
-- 工作区批量快照写入（`user-data.ts`）仍与领域单条写入语义不同：不触发指派通知，
-  也不联动项目时间戳；迁移前需确认快照覆盖语义。
 - 历史迁移（`migrations/versions/`）保留各自的显式事务写法，以维持升级路径稳定；
   运行时与领域写操作已统一走 `db/transaction.ts`。
-- UI 仅抽取了 `Card`、`Modal` 与空态；表单字段与徽章原语尚未收敛。
+- UI 主要原语（`Card` / `Field` / `Badge` / `Modal` / 空态）已收敛；个别语义化徽章
+  变体保留在业务组件内。
 - 历史 `user_configs` 行若由 v14 的默认插入创建，可能保留旧默认值
   （`theme='light'`、`link_status_enabled=1`）；无法区分用户主动选择，未做回填。
 - 链接探针特性键统一为 `link_status_monitor`。仓库内无 `link_latency_probe` 的签发或
   文档证据；若外部曾按旧键签发授权，需要重签。
-- `keepCopies` 云备份保留配额没有消费者，语义需产品确认。
-- `logger.ts` 仍作为备份与历史迁移的兼容垫片；`secret-recovery.ts` 由离线恢复脚本使用，
-  不属于死代码。
+- `secret-recovery.ts` 由离线恢复脚本使用，不属于死代码。
 
 ## 10. 批次记录
 
@@ -159,4 +156,5 @@ app (页面 / Route Handler)
 | 8 | `b484b9d` | API 请求体统一经 `readJsonBody`，按路由设置大小上限并加约束 |
 | 9 | `b97c714` | 动态错误显式 `code`，favicon 缺失改 404，`ok`/`success` 记为文档契约 |
 | 10 | `5bef00a` | 统一事务入口；用户表清单集中并由恢复/级联删除共用 |
-| 11 | 待填 | 抽取 `Field` / `Badge`；链接探针纯类型与判定下沉 `lib` |
+| 11 | `e0a3274` | 抽取 `Field` / `Badge`；链接探针纯类型与判定下沉 `lib` |
+| 12 | 待填 | 移除无效 `keepCopies`；删除 `logger.ts` 垫片；批量快照补齐指派通知与项目时间戳 |

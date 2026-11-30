@@ -1,5 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
-import { logger } from "../../logger.ts";
+import { writeLog } from "../../logging/events.ts";
 
 /**
  * v5：一次性迁移 —— 重建所有数据表，补齐外键约束与级联删除。
@@ -19,8 +19,13 @@ export function migrateV5(db: DatabaseSync): void {
     db.exec("PRAGMA user_version = 5;");
     db.exec("COMMIT;");
   } catch (err) {
-    logger.error("v5 migration failed", {
-      error: err instanceof Error ? err.message : err,
+    writeLog({
+      category: "system",
+      event: "database.migration.v5.failed",
+      level: "error",
+      outcome: "failed",
+      message: "v5 migration failed",
+      details: { error: err instanceof Error ? err.message : err },
     });
     try { db.exec("ROLLBACK;"); } catch {}
     throw err;

@@ -121,7 +121,6 @@ export const DEFAULT_CLOUD_STORAGE_CONFIG: CloudStorageConfig = {
   webdavUsername: "",
   webdavPassword: "",
   autoBackupDaily: true,
-  keepCopies: 7,
 };
 
 /** 解析 GET /api/admin/storage 的响应（敏感字段已由服务端掩码）；非对象响应视为无效。 */

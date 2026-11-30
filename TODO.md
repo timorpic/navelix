@@ -52,7 +52,7 @@
 
 - [x] DUP-05 统一链接探针许可特性键（`link_status_monitor` / `link_latency_probe`）。
 - [x] DUP-06 对齐配置 SQL 默认值与 `configDefault`，并加一致性测试。
-- [ ] DUP-07 待办/项目写入收敛到 `todos-projects`（AI 工具与路由已完成，批量快照待处理）。
+- [x] DUP-07 待办/项目写入收敛到 `todos-projects`（含批量快照）。
 - [x] DUP-08 专注计时改为页面内单例，消除重复累加。
 - [x] DUP-01/02/03 收敛 `ConfigInput`、`LinkUsageMap`、`LicensePayload`。
 - [x] DUP-04 集中环境开关解析。
@@ -81,6 +81,6 @@
 - [x] TX-01 统一事务封装（历史迁移保持原样）。
 - [x] TX-02 共享恢复表与级联删除表清单。
 - [x] API-03 逐项修正状态码与成功体契约（`ok`/`success` 与幂等删除保留）。
-- [ ] BUG-01 `keepCopies` 语义待产品确认。
+- [x] BUG-01 移除无消费者的 `keepCopies` 配置。
 
 维护规则：完成事项应有实现或验证依据；发现新的缺陷及时补充，已发布事项整理至更新日志，不在此复制完整版本历史。

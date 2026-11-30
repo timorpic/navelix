@@ -158,7 +158,6 @@ describe("admin-pro: 云存储配置", () => {
       webdavUsername: "",
       webdavPassword: "",
       autoBackupDaily: true,
-      keepCopies: 7,
     });
   });
 
