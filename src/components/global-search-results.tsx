@@ -5,11 +5,12 @@ import { useTranslations } from "next-intl";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { TodoItem } from "@/types";
 import { useNavelixConfig, useNavelixData } from "@/context/navelix-context";
-import type { NotificationItem } from "@/lib/client/notifications";
-import { formatRelativeTime } from "@/lib/client/notifications";
+import { formatRelativeTime, listNotifications, type NotificationItem } from "@/lib/client/notifications";
 import { toLocalDateStr } from "@/lib/date-utils";
 import { highlightTerms, parseSearchQuery, rankSearchItems } from "@/lib/search";
-import { LINK_USAGE_KEY, type LinkUsageMap } from "@/lib/link-usage";
+import { readLinkUsage } from "@/lib/client/link-usage";
+import { WORKSPACE_UPDATED_EVENT } from "@/lib/client/events";
+import type { LinkUsageMap } from "@/lib/link-usage";
 
 interface GlobalSearchResultsProps {
   query: string;
@@ -28,15 +29,6 @@ function usageBonus(linkId: string, usage: LinkUsageMap): number {
   if (!entry) return 0;
   const recency = entry.lastUsed > 0 && Date.now() - entry.lastUsed < 7 * 24 * 60 * 60 * 1000 ? 8 : 0;
   return Math.min(12, Math.log2(1 + entry.count) * 4) + recency;
-}
-
-function readLinkUsage(): LinkUsageMap {
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = localStorage.getItem(LINK_USAGE_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : null;
-    return parsed && typeof parsed === "object" ? parsed as LinkUsageMap : {};
-  } catch { return {}; }
 }
 
 /** 将命中的关键词高亮为 React 节点 */
@@ -119,12 +111,8 @@ export default function GlobalSearchResults({
 
   const loadNotifications = useCallback(async () => {
     try {
-      const nRes = await fetch("/api/notifications");
-      if (nRes.ok) {
-        const nData = await nRes.json();
-        if (Array.isArray(nData.notifications))
-          setNotifications(nData.notifications);
-      }
+      const { notifications: items } = await listNotifications();
+      setNotifications(items);
     } catch {
       /* ignore */
     } finally {
@@ -136,10 +124,10 @@ export default function GlobalSearchResults({
   useEffect(() => {
     queueMicrotask(() => loadNotifications());
     const handleUpdate = () => loadNotifications();
-    window.addEventListener("navelix-workspace-updated", handleUpdate);
+    window.addEventListener(WORKSPACE_UPDATED_EVENT, handleUpdate);
     window.addEventListener("focus", handleUpdate);
     return () => {
-      window.removeEventListener("navelix-workspace-updated", handleUpdate);
+      window.removeEventListener(WORKSPACE_UPDATED_EVENT, handleUpdate);
       window.removeEventListener("focus", handleUpdate);
     };
   }, [loadNotifications]);

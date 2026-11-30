@@ -14,14 +14,17 @@ import {
   mergeActivityItems,
   notificationToActivity,
   paginateActivityItems,
-  parseLinkUsage,
-  removeLinkUsageEntry,
   type ActivityItem,
   type ActivitySource,
-  type NotificationLike,
   type TimeRangePreset,
 } from "@/lib/recent-activities";
-import { LINK_USAGE_KEY, type LinkUsageMap } from "@/lib/link-usage";
+import {
+  clearLinkUsage,
+  readLinkUsage,
+  removeLinkUsage,
+  subscribeLinkUsage,
+} from "@/lib/client/link-usage";
+import { listNotifications } from "@/lib/client/notifications";
 
 /**
  * 「消息通知与活动动态」卡片的状态与数据操作。
@@ -121,13 +124,8 @@ export function useRecentActivities(links: SiteLink[]): UseRecentActivitiesResul
       // 4.1 系统通知与操作日志（/api/notifications）
       let notifs: ActivityItem[] = [];
       try {
-        const notifRes = await fetch("/api/notifications");
-        if (notifRes.ok) {
-          const notifData = await notifRes.json();
-          notifs = (notifData.notifications || []).map((n: NotificationLike) =>
-            notificationToActivity(n),
-          );
-        }
+        const { notifications } = await listNotifications();
+        notifs = notifications.map(notificationToActivity);
       } catch {
         // ignore
       }
@@ -135,8 +133,7 @@ export function useRecentActivities(links: SiteLink[]): UseRecentActivitiesResul
       // 4.2 链接访问与点击记录（localStorage: navelix.link.usage）
       let linkActivities: ActivityItem[] = [];
       try {
-        const raw = localStorage.getItem(LINK_USAGE_KEY);
-        linkActivities = linkUsageToActivities(parseLinkUsage(raw), links);
+        linkActivities = linkUsageToActivities(readLinkUsage(), links);
       } catch {
         // ignore
       }
@@ -156,8 +153,7 @@ export function useRecentActivities(links: SiteLink[]): UseRecentActivitiesResul
       loadActivities();
     });
     const handleUpdate = () => loadActivities();
-    window.addEventListener("navelix-link-clicked", handleUpdate);
-    return () => window.removeEventListener("navelix-link-clicked", handleUpdate);
+    return subscribeLinkUsage(handleUpdate);
   }, [loadActivities]);
 
   // 重置所有筛选条件 (Reset All Filters)
@@ -298,14 +294,7 @@ export function useRecentActivities(links: SiteLink[]): UseRecentActivitiesResul
       try {
         if (item.source === "link") {
           try {
-            const raw = localStorage.getItem(LINK_USAGE_KEY);
-            if (raw) {
-              const usage: LinkUsageMap = parseLinkUsage(raw);
-              localStorage.setItem(
-                LINK_USAGE_KEY,
-                JSON.stringify(removeLinkUsageEntry(usage, item.rawId)),
-              );
-            }
+            removeLinkUsage(item.rawId);
           } catch {
             // ignore
           }
@@ -337,14 +326,7 @@ export function useRecentActivities(links: SiteLink[]): UseRecentActivitiesResul
       for (const item of selectedItems) {
         if (item.source === "link") {
           try {
-            const raw = localStorage.getItem(LINK_USAGE_KEY);
-            if (raw) {
-              const usage: LinkUsageMap = parseLinkUsage(raw);
-              localStorage.setItem(
-                LINK_USAGE_KEY,
-                JSON.stringify(removeLinkUsageEntry(usage, item.rawId)),
-              );
-            }
+            removeLinkUsage(item.rawId);
           } catch {
             // ignore
           }
@@ -371,7 +353,7 @@ export function useRecentActivities(links: SiteLink[]): UseRecentActivitiesResul
     if (!okToClear) return;
     try {
       await deleteNotificationRecords();
-      localStorage.removeItem(LINK_USAGE_KEY);
+      clearLinkUsage();
       setSelectedIds(new Set());
       await loadActivities();
     } catch {

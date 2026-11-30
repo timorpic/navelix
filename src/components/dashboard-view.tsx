@@ -7,7 +7,8 @@ import { useState, useEffect, useMemo } from "react";
 import type { Category, SiteLink, SystemConfig } from "@/types";
 import { useFocusTracker } from "@/hooks/use-focus-tracker";
 import { useNavelixData } from "@/context/navelix-context";
-import { LINK_USAGE_KEY } from "@/lib/link-usage";
+import { readLinkUsage, subscribeLinkUsage } from "@/lib/client/link-usage";
+import type { LinkUsageMap } from "@/lib/link-usage";
 import type { LinkProbeInfo } from "@/hooks/use-link-status";
 import { getStatusType } from "@/hooks/use-link-status";
 import FocusStatsWidget from "./focus-stats-widget";
@@ -53,19 +54,15 @@ export default function DashboardView({
 
   // 4. 书签点击使用统计 (Usage Analytics)
   const [mounted, setMounted] = useState(false);
-  const [usageMap, setUsageMap] = useState<Record<string, { count: number; lastUsed: number }>>({});
+  const [usageMap, setUsageMap] = useState<LinkUsageMap>({});
 
   useEffect(() => {
-      queueMicrotask(() => setMounted(true));
-            try {
-              const raw = localStorage.getItem(LINK_USAGE_KEY);
-              if (raw) {
-                queueMicrotask(() => setUsageMap(JSON.parse(raw)));
-              }
-            } catch {
-              // ignore
-            }
-          }, []);
+    queueMicrotask(() => {
+      setMounted(true);
+      setUsageMap(readLinkUsage());
+    });
+    return subscribeLinkUsage(() => setUsageMap(readLinkUsage()));
+  }, []);
 
   const analytics = useMemo(
     () => computeLinkAnalytics(links, usageMap, mounted),

@@ -7,6 +7,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import type { Project, WorkspaceMember } from "@/types";
 import { useNavelixData } from "@/context/navelix-context";
 import { pushNotification } from "@/lib/client/notifications";
+import { WORKSPACE_UPDATED_EVENT } from "@/lib/client/events";
 import { useConfirm } from "@/hooks/use-confirm";
 import ConfirmDialog from "./confirm-dialog";
 import ProjectGanttView from "./project-gantt-view";
@@ -213,7 +214,7 @@ export default function ProjectsView() {
           );
         }
       }
-      window.dispatchEvent(new CustomEvent("navelix-workspace-updated"));
+      window.dispatchEvent(new CustomEvent(WORKSPACE_UPDATED_EVENT));
       resetForm();
       refreshData();
     } catch {

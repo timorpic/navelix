@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import Modal from "@/components/modal";
 import { useNavelixData } from "@/context/navelix-context";
+import { WORKSPACE_UPDATED_EVENT } from "@/lib/client/events";
 import { toLocalDateStr } from "@/lib/date-utils";
 
 interface AddTodoModalProps {
@@ -57,7 +58,7 @@ export default function AddTodoModal({ open, onClose, onAdded }: AddTodoModalPro
         );
         return;
       }
-      window.dispatchEvent(new CustomEvent("navelix-workspace-updated"));
+      window.dispatchEvent(new CustomEvent(WORKSPACE_UPDATED_EVENT));
       onAdded?.();
       onClose();
     } catch {

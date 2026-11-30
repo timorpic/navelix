@@ -7,6 +7,7 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import type { TodoItem, WorkspaceMember } from "@/types";
 import { useNavelixData } from "@/context/navelix-context";
 import { pushNotification } from "@/lib/client/notifications";
+import { WORKSPACE_UPDATED_EVENT } from "@/lib/client/events";
 import { toLocalDateStr } from "@/lib/date-utils";
 import IcalExportModal from "./ical-export-modal";
 import AiScheduleModal from "./ai-schedule-modal";
@@ -96,7 +97,7 @@ export default function CalendarView() {
         body: { action, today: todayStr },
       });
       if (res.ok) {
-        window.dispatchEvent(new CustomEvent("navelix-workspace-updated"));
+        window.dispatchEvent(new CustomEvent(WORKSPACE_UPDATED_EVENT));
         pushNotification(
           tx("schedule_rollover_completed_5ecd6101"),
           typeof res.data.message === "string"

@@ -10,14 +10,12 @@ import {
   mergeActivityItems,
   notificationToActivity,
   paginateActivityItems,
-  parseLinkUsage,
   pickNotificationIcon,
-  removeLinkUsageEntry,
   resolveActivitySource,
   type ActivityItem,
   type ActivitySource,
 } from "../recent-activities.ts";
-import type { LinkUsageMap } from "../link-usage.ts";
+import { parseLinkUsage, removeLinkUsageEntry, type LinkUsageMap } from "../link-usage.ts";
 import type { SiteLink } from "@/types";
 
 /**

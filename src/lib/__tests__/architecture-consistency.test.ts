@@ -43,6 +43,7 @@ describe("shared contracts have a single definition", () => {
     ["API_TOKENS_TABLE_SQL", /export\s+const\s+API_TOKENS_TABLE_SQL\b/, "lib/db/ddl.ts"],
     ["LINK_USAGE_KEY", /export\s+const\s+LINK_USAGE_KEY\b/, "lib/link-usage.ts"],
     ["FOCUS_TRACKER_KEY", /export\s+const\s+FOCUS_TRACKER_KEY\b/, "lib/focus-stats.ts"],
+    ["WORKSPACE_UPDATED_EVENT", /export\s+const\s+WORKSPACE_UPDATED_EVENT\b/, "lib/client/events.ts"],
   ];
 
   for (const [name, pattern, owner] of definitions) {
@@ -62,6 +63,13 @@ describe("shared contracts have a single definition", () => {
     assert.deepEqual(
       filesContainingQuoted(definedString("lib/focus-stats.ts", "FOCUS_TRACKER_KEY")),
       ["lib/focus-stats.ts"],
+    );
+  });
+
+  it("defines the workspace update event only in lib/client/events.ts", () => {
+    assert.deepEqual(
+      filesContainingQuoted(definedString("lib/client/events.ts", "WORKSPACE_UPDATED_EVENT")),
+      ["lib/client/events.ts"],
     );
   });
 

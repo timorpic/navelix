@@ -61,9 +61,10 @@
 
 - [x] DEP-01 会话常量移出数据库类型模块。
 - [x] DEP-02 初始 Schema 与迁移层共享 DDL 常量，消除反向依赖。
-- [ ] DUP-09 通知读取收敛到 `lib/client/notifications`。
-- [ ] DUP-10 链接访问记录键、读取与订阅收敛。
-- [ ] DUP-11 后台消费 Provider 用户态，移除重复 `/api/auth/me`。
+- [x] DUP-09 通知读取收敛到 `lib/client/notifications`。
+- [x] DUP-10 链接访问记录键、读取与订阅收敛。
+- [x] DUP-11 后台消费 Provider 用户态，移除重复 `/api/auth/me`。
+- [x] DUP-14 工作区事件名收敛到共享常量。
 - [x] BUG-02 删除恢复后的冗余迁移调用。
 - [x] BUG-03 修正后台 Telegram 路由日志归属。
 - [ ] API-01 统一 API 请求体上限入口。

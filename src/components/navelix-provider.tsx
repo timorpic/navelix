@@ -19,6 +19,7 @@ import type { Category, Project, SiteLink, SystemConfig, TodoItem } from "@/type
 import type { UserDataResult } from "@/lib/user-data";
 import { mergeBookmarkData } from "@/lib/bookmark-merge";
 import { configForBrowser } from "@/lib/config-persistence";
+import { WORKSPACE_UPDATED_EVENT } from "@/lib/client/events";
 import { useRealtimeSync } from "@/hooks/use-realtime-sync";
 
 function readJson<T>(key: string): T | null {
@@ -240,7 +241,7 @@ export function NavelixProvider({
       }).finally(() => {
         loadInFlight.current = false;
         if (loadQueued.current && mounted.current && !pendingSaves.current) {
-          window.dispatchEvent(new CustomEvent("navelix-workspace-updated"));
+          window.dispatchEvent(new CustomEvent(WORKSPACE_UPDATED_EVENT));
         }
       });
   }, [applyThemeToDom, initialData, locale, router]);
@@ -320,9 +321,9 @@ export function NavelixProvider({
 
   useEffect(() => {
     const handleWorkspaceUpdate = () => refreshData();
-    window.addEventListener("navelix-workspace-updated", handleWorkspaceUpdate);
+    window.addEventListener(WORKSPACE_UPDATED_EVENT, handleWorkspaceUpdate);
     return () =>
-      window.removeEventListener("navelix-workspace-updated", handleWorkspaceUpdate);
+      window.removeEventListener(WORKSPACE_UPDATED_EVENT, handleWorkspaceUpdate);
   }, [refreshData]);
 
   // 7. 系统主题变动监听器（当 config.theme === 'system' 时响应系统级浅色/深色切换）
