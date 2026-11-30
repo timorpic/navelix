@@ -64,6 +64,22 @@ describe("Overlay", () => {
     assert.ok((root.children[0] as HTMLElement).className.includes("panel"));
     r.unmount();
   });
+
+  it("提供 onClose 时支持 Escape 与点击遮罩关闭，点击面板不关闭", () => {
+    const { createElement } = require("react") as typeof import("react");
+    let closed = 0;
+    const panel = createElement("section", { className: "panel" }, "面板");
+    const r = render(Overlay, { children: panel, onClose: () => closed++ });
+    const root = query("div.fixed.inset-0")!;
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    assert.equal(closed, 1);
+    click(root);
+    assert.equal(closed, 2);
+    click(query("section.panel")!);
+    assert.equal(closed, 2);
+    r.unmount();
+  });
 });
 
 describe("Toast", () => {

@@ -217,7 +217,7 @@ export default function TopStatsBar({
 
       {/* Create Task Modal */}
       {showTaskModal && (
-        <Overlay>
+        <Overlay onClose={() => setShowTaskModal(false)}>
           <div className="w-full max-w-sm rounded-xl bg-white dark:bg-slate-900 p-4 shadow-xl border border-gray-100 dark:border-slate-800">
             <h3 className="text-sm font-bold text-gray-900 dark:text-white mb-2">
               {tx("create_todo_78d5d585")}</h3>

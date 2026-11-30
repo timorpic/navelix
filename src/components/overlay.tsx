@@ -1,29 +1,39 @@
 "use client";
 
+import { useEffect } from "react";
+
 /**
- * 弹窗遮罩层 —— 仅收敛那串在多处逐字重复的遮罩 class
- * （`fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4`）。
+ * 弹窗遮罩层 —— 收敛多处重复的遮罩 class，并为调用方提供可选的
+ * Escape / 点击遮罩关闭能力。
  *
- * 为何不直接用 `Modal`：`Modal` 自带标题栏、关闭按钮与
- * `bg-black/40 backdrop-blur-sm` 遮罩，且内层固定 `max-w-md p-6`。
- * 现有这几处弹窗的内层尺寸 / 内边距 / 标题排布各不相同，
- * 直接改用 `Modal` 会改变视觉与交互。本组件只抽遮罩，
- * 内层由调用方自行决定，因此**不改变任何观感**。
- *
- * 定位：这是「已有弹窗」的样式收敛工具，**不是新建弹窗的首选**。
- * 新弹窗请用 `Modal`（自带标题栏、关闭按钮与点击遮罩关闭）。
- *
- * 注意：本组件**不处理点击遮罩关闭** —— 现有调用点均由各自的
- * 关闭按钮退出。遮罩是 flex 居中容器，其直接子元素才是被居中的面板，
- * 因此 children 必须直接传入面板元素，不要额外包一层 div。
+ * 内层尺寸、标题与按钮仍由调用方决定；新弹窗优先使用 `Modal`。
+ * children 必须直接传入面板元素，不要额外包一层 div（遮罩是 flex 居中容器）。
  */
 interface OverlayProps {
   children: React.ReactNode;
+  /** 提供后启用 Escape 与点击遮罩关闭；不提供则维持纯展示遮罩。 */
+  onClose?: () => void;
 }
 
-export default function Overlay({ children }: OverlayProps) {
+export default function Overlay({ children, onClose }: OverlayProps) {
+  useEffect(() => {
+    if (!onClose) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      onClick={onClose
+        ? (event) => {
+            if (event.target === event.currentTarget) onClose();
+          }
+        : undefined}
+    >
       {children}
     </div>
   );

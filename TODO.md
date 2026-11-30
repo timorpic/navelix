@@ -84,6 +84,7 @@
 - [x] DUP-19 配置密钥剔除规则收敛。
 - [x] DUP-20 Provider 薄化并拆分主题/实体/工作区状态。
 - [x] DUP-21 待办优先级归一收敛。
+- [x] DUP-23 `Overlay` 支持 Escape / 点击遮罩关闭。
 - [x] API-03 逐项修正状态码与成功体契约（`ok`/`success` 与幂等删除保留）。
 - [x] BUG-01 移除无消费者的 `keepCopies` 配置。
 
