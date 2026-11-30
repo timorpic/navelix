@@ -9,6 +9,7 @@ import { mapUserConfigRow, GLOBAL_SCOPE_CONFIG_KEYS } from "@/lib/user-config-co
 import { validateConfigPatch } from "@/lib/config-validation";
 import { saveUserConfigs } from "@/lib/user-data";
 import { getProFeatureFlags } from "@/lib/ee-gate";
+import { readJsonBody, DEFAULT_JSON_BODY_LIMIT } from "@/lib/request-body";
 
 async function GETHandler(req: NextRequest) {
   if (!await requireAdmin(req)) return localizedJson({ error: "仅管理员可访问" }, { status: 403 });
@@ -20,9 +21,11 @@ async function PATCHHandler(req: NextRequest) {
   if (!user) return localizedJson({ error: "仅管理员可访问" }, { status: 403 });
   const csrf = checkCSRF(req);
   if (!csrf.success) return localizedJson({ error: csrf.error }, { status: csrf.status || 403 });
+  const parsed = await readJsonBody(req, DEFAULT_JSON_BODY_LIMIT);
+  if (!parsed.ok) return localizedJson({ error: parsed.error.message }, { status: parsed.error.status });
   let patch: unknown;
   try {
-    patch = await req.json(); validateConfigPatch(patch);
+    patch = parsed.value; validateConfigPatch(patch);
     if (Object.keys(patch).some(key => !GLOBAL_SCOPE_CONFIG_KEYS.has(key))) throw new Error("仅支持系统配置字段");
     const flags = getProFeatureFlags();
     for (const key of Object.keys(patch)) {

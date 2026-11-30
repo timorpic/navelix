@@ -9,6 +9,7 @@ import { safeFetch } from "@/lib/ssrf";
 import { toLocalDateStr } from "@/lib/date-utils";
 import { resolveAIConfig } from "@/lib/ai-provider";
 import { normalizeProjectStatus } from "@/lib/project-status";
+import { readJsonBody, DEFAULT_JSON_BODY_LIMIT } from "@/lib/request-body";
 
 const REQUEST_TIMEOUT_MS = 25_000;
 
@@ -27,7 +28,9 @@ async function POSTHandler(req: Request) {
   }
 
   try {
-    const body = await req.json().catch(() => ({}));
+    const parsed = await readJsonBody(req, DEFAULT_JSON_BODY_LIMIT, {});
+    if (!parsed.ok) return localizedJson({ error: parsed.error.message }, { status: parsed.error.status });
+    const body = parsed.value as Record<string, unknown>;
     const targetDate = typeof body?.date === "string" && body.date.trim()
       ? body.date.trim()
       : toLocalDateStr();

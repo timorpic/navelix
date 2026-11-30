@@ -99,11 +99,12 @@ app (页面 / Route Handler)
 | BUG-01 | `keepCopies` 配置无消费者 | `storage-provider`、`admin-pro`、`admin/storage` | 产品决策待确认 | 待确认 |
 | BUG-02 | 恢复后重复迁移 | `admin/backup` 在快照已迁移后再次 `runMigrations` | 删除冗余调用 | 已收敛 |
 | BUG-03 | 后台 Telegram 路由日志归属错标 | `admin/telegram` 重导出用户路由 | 提取共享处理器并分别包裹 | 已收敛 |
-| API-01 | 请求体上限仅部分路由生效 | 7 个路由使用 `readLimitedJson`，其余裸 `req.json()` | 统一请求体入口 | 待处理 |
+| API-01 | 请求体上限仅部分路由生效 | 7 个路由使用 `readLimitedJson`，其余裸 `req.json()` | 统一请求体入口 | 已收敛 |
 | API-02 | 错误 `code` 由中文文案反查 | `localized-json.ts` 依赖 `source-index.json` | 动态错误显式传 `code` | 待处理 |
 | API-03 | 状态码与成功体不一致 | 404/502、`ok`/`success` | 逐项按契约修正 | 待处理 |
 | ENF-01 | API 路由日志覆盖 | 日志端点外的路由均需 `withRequestLogging` | AST/文本检查固定 | 已收敛 |
 | ENF-02 | 客户端数据访问入口 | 通知与当前用户读取必须经 `lib/client` | 文本检查固定 | 已收敛 |
+| ENF-03 | API 请求体读取入口 | 路由不得直接调用 `req.json()` | 文本检查固定 | 已收敛 |
 | TX-01 | 事务封装不统一 | `BEGIN IMMEDIATE`、`SAVEPOINT` 各自实现 | 单一事务助手 | 待处理 |
 | TX-02 | 恢复表与级联删除表各维护一份 | `db-restore.ts`、`admin-users.ts` | 共享表清单 | 待处理 |
 
@@ -128,8 +129,6 @@ app (页面 / Route Handler)
 
 ## 9. 已知限制
 
-- API 请求体上限尚未统一：敏感路由使用 `readLimitedJson`，其余仍直接 `req.json()`；
-  统一入口需要逐路由确定上限与错误语义，列为后续独立批次。
 - 工作区批量快照写入（`user-data.ts`）仍与领域单条写入语义不同：不触发指派通知，
   也不联动项目时间戳；迁移前需确认快照覆盖语义。
 - 事务封装仍有 `BEGIN IMMEDIATE` 与 `SAVEPOINT` 多套实现，统一为单一助手属于跨领域改动。
@@ -155,3 +154,4 @@ app (页面 / Route Handler)
 | 6 | `bcc96e4` | 后台资料态复用 Provider；新增 API 日志与客户端数据访问约束 |
 | 7 | `4a760df` | 抽取共享 `Card` 并迁移 7 处后台卡片表面样式 |
 | 复审 | `16751a0` | 修复资料表单逐字段同步、AI 优先级/空色值、批量链接事件与弹窗遮罩策略 |
+| 8 | 待填 | API 请求体统一经 `readJsonBody`，按路由设置大小上限并加约束 |

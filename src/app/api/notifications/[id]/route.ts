@@ -3,6 +3,7 @@ import { localizedJson } from "@/lib/localized-json";
 import { NextRequest } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { deleteNotification, patchNotification } from "@/lib/notification-store";
+import { readJsonBody, SMALL_JSON_BODY_LIMIT } from "@/lib/request-body";
 
 // PATCH /api/notifications/[id] - 更新通知/活动记录
 async function PATCHHandler(
@@ -13,7 +14,9 @@ async function PATCHHandler(
   if (!user) return localizedJson({ error: "未登录" }, { status: 401 });
 
   const { id } = await params;
-  const body = await req.json().catch(() => null);
+  const parsed = await readJsonBody(req, SMALL_JSON_BODY_LIMIT, null);
+  if (!parsed.ok) return localizedJson({ error: parsed.error.message }, { status: parsed.error.status });
+  const body = parsed.value as Parameters<typeof patchNotification>[2] | null;
 
   if (!patchNotification(id, user.id, body ?? {})) {
     return localizedJson({ error: "无更新内容" }, { status: 400 });

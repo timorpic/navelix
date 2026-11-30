@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { emitUserEvent } from "@/lib/events";
+import { readJsonBody, SMALL_JSON_BODY_LIMIT } from "@/lib/request-body";
 
 function normalizeUrl(raw: string): string {
   const url = raw.trim();
@@ -54,7 +55,9 @@ async function POSTHandler(req: NextRequest) {
     return localizedJson({ error: "未登录" }, { status: 401 });
   }
 
-  const body = (await req.json().catch(() => null)) as LinkInput | null;
+  const bodyResult = await readJsonBody(req, SMALL_JSON_BODY_LIMIT, null);
+  if (!bodyResult.ok) return localizedJson({ error: bodyResult.error.message }, { status: bodyResult.error.status });
+  const body = bodyResult.value as LinkInput | null;
   if (!body || typeof body.url !== "string" || !body.url.trim()) {
     return localizedJson({ error: "url 不能为空" }, { status: 400 });
   }

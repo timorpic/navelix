@@ -9,6 +9,7 @@ import { getSessionUser } from "@/lib/auth";
 import { safeFetch } from "@/lib/ssrf";
 import { resolveAIConfig, validateAIBaseUrl } from "@/lib/ai-provider";
 import { projectStatusLabelZh } from "@/lib/project-status";
+import { readJsonBody, DEFAULT_JSON_BODY_LIMIT } from "@/lib/request-body";
 import {
   executeAiTool,
   extractToolCalls,
@@ -173,7 +174,9 @@ async function POSTHandler(req: Request) {
   }
 
   try {
-    const body = await req.json().catch(() => null);
+    const parsed = await readJsonBody(req, DEFAULT_JSON_BODY_LIMIT, null);
+    if (!parsed.ok) return localizedJson({ error: parsed.error.message }, { status: parsed.error.status });
+    const body = parsed.value as { prompt?: unknown; conversationId?: unknown; history?: unknown } | null;
     const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
     const conversationId = typeof body?.conversationId === "string" && /^[a-zA-Z0-9-]{1,80}$/.test(body.conversationId) ? body.conversationId : "";
     const history = Array.isArray(body?.history) ? body.history : [];

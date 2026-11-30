@@ -6,6 +6,7 @@ import { localizedJson } from "@/lib/localized-json";
 import { getSessionUser } from "@/lib/auth";
 import { safeFetch } from "@/lib/ssrf";
 import { resolveAIConfig } from "@/lib/ai-provider";
+import { readJsonBody, DEFAULT_JSON_BODY_LIMIT } from "@/lib/request-body";
 
 const REQUEST_TIMEOUT_MS = 20_000;
 
@@ -44,7 +45,9 @@ async function POSTHandler(req: Request) {
   }
 
   try {
-    const body = await req.json().catch(() => ({}));
+    const parsed = await readJsonBody(req, DEFAULT_JSON_BODY_LIMIT, {});
+    if (!parsed.ok) return localizedJson({ error: parsed.error.message }, { status: parsed.error.status });
+    const body = parsed.value as Record<string, unknown>;
     const rawUrl = typeof body?.url === "string" ? body.url.trim() : "";
     if (!rawUrl) {
       return localizedJson({ error: "缺少 url 参数" }, { status: 400 });

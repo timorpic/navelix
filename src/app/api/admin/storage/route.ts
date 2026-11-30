@@ -22,6 +22,7 @@ import {
 import { performDatabaseBackup } from "@/lib/db-backup";
 import { db } from "@/lib/db";
 import { recordAuditLog } from "@/lib/audit";
+import { readJsonBody, DEFAULT_JSON_BODY_LIMIT } from "@/lib/request-body";
 
 async function GETHandler() {
   const user = await requireAdmin();
@@ -59,12 +60,9 @@ async function POSTHandler(req: NextRequest) {
     return localizedJson({ error: "异地云备份与还原为 Navelix Pro 专享功能，请先激活商业许可证" }, { status: 403 });
   }
 
-  let body: Partial<CloudStorageConfig>;
-  try {
-    body = await req.json();
-  } catch {
-    return localizedJson({ error: "无效的请求数据" }, { status: 400 });
-  }
+  const parsed = await readJsonBody(req, DEFAULT_JSON_BODY_LIMIT);
+  if (!parsed.ok) return localizedJson({ error: parsed.error.message }, { status: parsed.error.status });
+  const body = parsed.value as Partial<CloudStorageConfig>;
 
   const existing = getCloudStorageConfig();
   const nextConfig: CloudStorageConfig = {
@@ -122,12 +120,9 @@ async function PUTHandler(req: NextRequest) {
     return localizedJson({ error: "异地云备份与还原为 Navelix Pro 专享功能，请先激活商业许可证" }, { status: 403 });
   }
 
-  let body: { action?: string; fileName?: string; tempConfig?: Partial<CloudStorageConfig> };
-  try {
-    body = await req.json();
-  } catch {
-    return localizedJson({ error: "无效的请求格式" }, { status: 400 });
-  }
+  const parsed = await readJsonBody(req, DEFAULT_JSON_BODY_LIMIT);
+  if (!parsed.ok) return localizedJson({ error: parsed.error.message }, { status: parsed.error.status });
+  const body = parsed.value as { action?: string; fileName?: string; tempConfig?: Partial<CloudStorageConfig> };
 
   const { action, fileName, tempConfig } = body;
   const cfg = getCloudStorageConfig();

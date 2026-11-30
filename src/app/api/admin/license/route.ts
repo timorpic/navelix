@@ -7,6 +7,7 @@ import { localizedJson } from "@/lib/localized-json";
 import { getEEDriverStatus } from "@/lib/ee-bridge";
 import { NextRequest } from "next/server";
 import { requireAdmin } from "@/lib/auth";
+import { readJsonBody, SMALL_JSON_BODY_LIMIT } from "@/lib/request-body";
 import {
   getLicenseStatus,
   saveLicenseKey,
@@ -40,12 +41,9 @@ async function POSTHandler(req: NextRequest) {
     return localizedJson({ error: "需要管理员权限" }, { status: 403 });
   }
 
-  let body: { licenseKey?: unknown };
-  try {
-    body = await req.json();
-  } catch {
-    return localizedJson({ error: "请求数据格式错误" }, { status: 400 });
-  }
+  const parsed = await readJsonBody(req, SMALL_JSON_BODY_LIMIT);
+  if (!parsed.ok) return localizedJson({ error: parsed.error.message }, { status: parsed.error.status });
+  const body = parsed.value as { licenseKey?: unknown };
 
   const key = typeof body.licenseKey === "string" ? body.licenseKey.trim() : "";
   if (!key) {

@@ -113,6 +113,14 @@ describe("API and client data access stay behind shared entry points", () => {
     assert.deepEqual(missing, []);
   });
 
+  it("reads API request bodies through the shared body reader", () => {
+    const hits = files
+      .filter(file => relative(file).startsWith("app/api/"))
+      .filter(file => /\b(?:req|request)\.json\(\)/.test(read(file)))
+      .map(relative);
+    assert.deepEqual(hits, []);
+  });
+
   it("keeps notification and current-user reads behind lib/client adapters", () => {
     const hits = files
       .filter(file => {

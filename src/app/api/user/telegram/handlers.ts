@@ -4,6 +4,7 @@ import { getSessionUser } from "@/lib/auth";
 import { checkCSRF } from "@/lib/csrf";
 import { getTelegramConfigStatus, getTelegramSettings, saveTelegramSettings } from "@/lib/user-notifications";
 import { sendTelegramMessage } from "@/lib/telegram";
+import { readJsonBody, SMALL_JSON_BODY_LIMIT } from "@/lib/request-body";
 
 /**
  * Telegram 通知配置的 HTTP 处理器。
@@ -23,8 +24,10 @@ export async function PUTHandler(req: NextRequest) {
   if (!user) return localizedJson({ error: "未登录" }, { status: 401 });
   const csrf = checkCSRF(req);
   if (!csrf.success) return localizedJson({ error: csrf.error }, { status: csrf.status || 403 });
+  const parsed = await readJsonBody(req, SMALL_JSON_BODY_LIMIT);
+  if (!parsed.ok) return localizedJson({ error: parsed.error.message }, { status: parsed.error.status });
   try {
-    saveTelegramSettings(user.id, await req.json());
+    saveTelegramSettings(user.id, parsed.value);
     return localizedJson({ success: true, status: getTelegramConfigStatus(user.id), chatId: getTelegramSettings(user.id).chat_id });
   } catch (error) {
     return localizedJson({ error: error instanceof Error ? error.message : "保存失败" }, { status: 400 });
