@@ -1,0 +1,129 @@
+# 架构地图与治理台账
+
+> 本文记录模块所有权、状态所有权、重复实现与治理进度。运行架构与部署约束见
+> [ARCHITECTURE](ARCHITECTURE.md)，模块组合规则见 [MODULES](MODULES.md)。
+> 更新时机：公开入口、状态所有权、数据访问层或架构约束发生变化时。
+
+## 1. 系统形态与依赖方向
+
+单一 Next.js App Router 应用，Node 运行时 + `node:sqlite`。运行时依赖保持单向：
+
+```text
+app (页面 / Route Handler)
+  → components / hooks / context
+  → lib/client（浏览器适配）
+  → lib（业务、安全、数据访问）
+  → db / migrations（持久化）
+```
+
+- `lib/` 不引用页面、组件、Hook 或 Context。
+- 客户端导入链不得出现 Node 内置模块、数据库、文件系统或密钥处理。
+- 运行时导入无环；类型导入使用 `import type`。
+- 现有自动检查：`src/lib/__tests__/module-boundaries.test.ts`。
+
+## 2. 模块所有权
+
+| 领域 | 权威入口 | 边界约定 |
+| --- | --- | --- |
+| 会话、角色、API Token | `lib/auth/`、`lib/auth.ts` | Barrel 只做重导出；会话常量不依赖数据库连接 |
+| 用户数据读取 | `lib/user-data.ts` | SSR、Provider 与 API 的共同读模型 |
+| 配置元数据与编解码 | `lib/user-config-columns.ts` | 列定义、SQL 默认值、类型转换、作用域 |
+| 全站配置读写 | `lib/global-config.ts`、`lib/system-settings.ts` | 密钥加密与审计由写入入口负责 |
+| 项目与待办写入 | `lib/todos-projects.ts` | 事务、revision、通知、项目时间戳联动 |
+| 待办读取与归属 | `lib/todo-store.ts` | 本人与被指派任务的唯一查询入口 |
+| 工作区版本 | `lib/workspace-revision.ts` | 快照与实体写入共用冲突检查 |
+| 通知 | `lib/notification-store.ts` | 写侧来源、读侧投影 |
+| 许可与门禁 | `lib/license.ts`、`lib/ee-gate.ts` | 特性键、验签、席位、降级规则 |
+| EE 驱动 | `lib/ee-bridge/` | 零数据库依赖的启动注册表 |
+| 备份与恢复 | `lib/db-backup.ts`、`lib/db-backup-core.ts`、`lib/db-restore.ts` | 编排 / 物理动作 / 快照还原分离 |
+| 日志 | `lib/logging/` | 采集、查询、清理、告警互不反向依赖 |
+| 客户端适配 | `lib/client/` | HTTP、下载、本地存储与事件 |
+| 工作区状态 | `context/navelix-context.ts`、`components/navelix-provider.tsx` | 唯一用户数据真源 |
+
+## 3. 状态所有权
+
+| 状态 | 所有者 | 约束 |
+| --- | --- | --- |
+| 用户、分类、链接、项目、待办、配置 | `NavelixProvider` | 组件与 Hook 不建立第二份用户数据 |
+| 工作区写入队列与 revision | `NavelixProvider.mutateWorkspace` | 串行保存、冲突刷新、失败保留草稿 |
+| 主题与明暗解析 | `NavelixProvider` + 根布局脚本 | 组件不维护私有主题状态 |
+| 表单草稿、筛选、分页 | 局部 Hook / 组件 | 可独立，不写入 Provider |
+| 专注计时 | `use-focus-tracker` | 页面内单例计时，多消费者共享 |
+| 链接访问记录 | `lib/client/link-usage.ts` | 读写与订阅收敛到适配层 |
+| 通知读取 | `lib/client/notifications.ts` | 列表、已读、删除统一入口 |
+
+本地存储键（需要新增时先登记）：
+
+| 键 | 所有者 |
+| --- | --- |
+| `navelix.link.usage` | 链接访问记录 |
+| `navelix.focus.tracker.v1` | 专注计时 |
+| `navelix_sidebar_left` / `navelix_theme` | 布局 Cookie，由 Provider 与布局共享 |
+
+## 4. 数据访问分层
+
+- Route Handler 只负责鉴权、请求解析、HTTP 语义与响应；业务规则、事务与多表写入由 `lib/` 领域入口承担。
+- `lib/` 领域模块拥有 SQL 与事务；纯计算模块不依赖数据库、文件系统或浏览器。
+- 探针类只读诊断（`/api/healthz`、`/api/admin/health`）允许在路由内直接执行 PRAGMA 与事务探测。
+- 当前仍直接导入 `db` 的路由中，以下含业务写入或多表事务，属于待下沉项：
+  `auth/register`、`auth/login`、`admin/users`（创建账号）、`user/data`（快照写入）、
+  `categories/team`、`admin/settings`、`admin/cache-purge`、`todos/[id]`（直接删除）。
+- 其余路由仅做单表只读查询，保留在路由内，避免为转发而新增浅模块。
+
+## 5. 重复实现与偏差台账
+
+状态值：`待处理`、`进行中`、`已收敛`、`保留（有明确理由）`。
+
+| ID | 问题 | 证据 | 决策 | 状态 |
+| --- | --- | --- | --- | --- |
+| DUP-01 | `ConfigInput` 两处定义 | `user-data.ts`、`user-config-columns.ts` | 以列元数据模块为权威 | 待处理 |
+| DUP-02 | `LinkUsageMap` 两处定义 | `recent-activities.ts`、`dashboard-metrics.ts` | 下沉共享类型 | 待处理 |
+| DUP-03 | `LicensePayload` 两套形状 | `license.ts`、`admin-pro.ts` | 零依赖共享类型模块 | 待处理 |
+| DUP-04 | `TRUST_PROXY` / `NAVELIX_COOKIE_SECURE` 重复解析 | `csrf.ts`、`auth/client-id.ts`、`auth/cookie.ts`、`proxy.ts`、`user/locale` | 集中到环境开关模块 | 待处理 |
+| DUP-05 | 同一探针能力两个特性键 | `ee-gate.ts` 用 `link_status_monitor`，`api/link-status` 用 `link_latency_probe` | 统一特性键常量 | 待处理 |
+| DUP-06 | 配置 SQL 默认值与 `configDefault` 不一致 | `user-config-columns.ts` 的 `theme`、`link_status_enabled` | 元数据单一来源并加测试 | 待处理 |
+| DUP-07 | 待办/项目多套写路径 | `todos-projects.ts`、`user-data.ts` 批量写入、`ai-tools.ts`、`todos/[id]` | 领域写入唯一入口 | 待处理 |
+| DUP-08 | 专注计时多实例重复累加 | `dashboard-view`、`focus-stats-widget`、`schedule-overview-column` | 单例计时 + 多订阅 | 待处理 |
+| DUP-09 | 通知读取三处直接 fetch | `admin/page`、`global-search-results`、`use-recent-activities` | 收敛到 `lib/client/notifications` | 待处理 |
+| DUP-10 | 链接访问记录键与读取分散 | 4 处字面量、多个读取点 | 共享键与读写适配层 | 待处理 |
+| DUP-11 | 用户态三份 | `admin/page` 请求 `/api/auth/me`，Provider 已持有用户 | 后台消费 Provider | 待处理 |
+| DUP-12 | 卡片/表单/徽章/空态样式重复 | 后台多个卡片与表单 | 设计原语 + 变体 | 待处理 |
+| DEP-01 | 会话常量放在数据库类型模块 | `auth/cookie.ts` 经 `db.ts` 打开数据库 | 移到独立会话常量模块 | 待处理 |
+| DEP-02 | 初始 Schema 反向依赖迁移层 | `db/schema.ts` 从 `migrations/schema.ts` 取 DDL | DDL 常量下沉到 `db/` | 待处理 |
+| DEP-03 | 后台 Hook 依赖工作区 Hook | `use-admin-links`、`admin-links-table-card` | 纯类型/状态判断下沉 `lib/` | 待处理 |
+| BUG-01 | `keepCopies` 配置无消费者 | `storage-provider`、`admin-pro`、`admin/storage` | 产品决策待确认 | 待确认 |
+| BUG-02 | 恢复后重复迁移 | `admin/backup` 在快照已迁移后再次 `runMigrations` | 删除冗余调用 | 待处理 |
+| BUG-03 | 后台 Telegram 路由日志归属错标 | `admin/telegram` 重导出用户路由 | 提取共享处理器并分别包裹 | 待处理 |
+| API-01 | 请求体上限仅部分路由生效 | 7 个路由使用 `readLimitedJson`，其余裸 `req.json()` | 统一请求体入口 | 待处理 |
+| API-02 | 错误 `code` 由中文文案反查 | `localized-json.ts` 依赖 `source-index.json` | 动态错误显式传 `code` | 待处理 |
+| API-03 | 状态码与成功体不一致 | 404/502、`ok`/`success` | 逐项按契约修正 | 待处理 |
+| TX-01 | 事务封装不统一 | `BEGIN IMMEDIATE`、`SAVEPOINT` 各自实现 | 单一事务助手 | 待处理 |
+| TX-02 | 恢复表与级联删除表各维护一份 | `db-restore.ts`、`admin-users.ts` | 共享表清单 | 待处理 |
+
+## 6. 治理批次
+
+| 批次 | 范围 | 验收 |
+| --- | --- | --- |
+| 0 | 架构地图、ADR、任务池 | 文档与基线记录入库 |
+| 1 | 共享类型、环境开关、底层常量依赖方向 | 类型、lint、单测；新增一致性检查 |
+| 2 | 许可特性键、配置默认值、专注计时等确定性缺陷 | 相关单测；行为可回归 |
+| 3 | 客户端通知、链接使用、待办写入与事件契约 | 组件/单测；必要时 E2E |
+| 4 | UI 原语与可访问性 | 组件测试与 E2E |
+| 5 | API 路由薄层化与请求体契约 | API 测试、构建 |
+| 6 | 防回归约束扩展 | 新增检查在旧实现上失败、新实现上通过 |
+
+批次执行遵循：先建行为基线 → 迁移调用方 → 删除被替代实现 → 独立复审 → 验证 → 加约束。
+
+## 7. 基线与验证
+
+- 基线（2026-11-30，`main` @ `5d9617c`）：`pnpm typecheck`、`pnpm lint` 通过；
+  `pnpm test` 652 项全部通过；覆盖率 88.09% 行 / 83.08% 分支 / 80.05% 函数。
+- 每批至少运行 `pnpm typecheck`、`pnpm lint`、`pnpm test`。
+- 涉及构建、路由或 UI 的批次追加 `pnpm build` 与相关 Playwright。
+- 改动保留在隔离 worktree 的分支上，不 push、不合并。
+
+## 8. 维护规则
+
+- 新增架构偏差时先登记 ID 与证据，再决定修复或保留。
+- 已收敛项保留一行结论与提交，不重复复审。
+- 不把批次过程、失败尝试或临时日志写入本文件。
