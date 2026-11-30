@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { licenseSeatLimit } from "./license-seats.ts";
 import { enabledAccountCount } from "./account-count.ts";
 import { db } from "./db.ts";
+import { deleteSystemSetting, getSystemSetting, setSystemSetting } from "./system-settings.ts";
 import { getMachineFingerprint } from "./fingerprint.ts";
 import { getOfficialEELicenseKey, isEEAvailable } from "./ee-bridge/index.ts";
 // 公钥常量本体在零依赖模块中：ee/index.ts 必须从这里取，原因见该文件顶部注释。
@@ -167,10 +168,7 @@ export function getStoredLicenseKey(): string {
   }
 
   try {
-    const row = db
-      .prepare("SELECT value FROM system_settings WHERE key = 'license_key'")
-      .get() as { value: string } | undefined;
-    return row?.value?.trim() || "";
+    return getSystemSetting("license_key")?.trim() || "";
   } catch {
     return "";
   }
@@ -249,11 +247,7 @@ export function saveLicenseKey(key: string): LicenseVerificationResult {
     if (used > limit) {
       return { valid: false, error: `当前已启用 ${used} 个账号，新授权最多支持 ${limit} 个。请先禁用至少 ${used - limit} 个账号，再切换授权。` };
     }
-    db.prepare(`
-      INSERT INTO system_settings (key, value, updated_at)
-      VALUES ('license_key', ?, ?)
-      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
-    `).run(trimmed, Date.now());
+    setSystemSetting("license_key", trimmed);
     return res;
   });
 }
@@ -262,5 +256,5 @@ export function saveLicenseKey(key: string): LicenseVerificationResult {
  * 移除当前系统中存储的 License Key
  */
 export function removeLicenseKey(): void {
-  db.prepare("DELETE FROM system_settings WHERE key = 'license_key'").run();
+  deleteSystemSetting("license_key");
 }

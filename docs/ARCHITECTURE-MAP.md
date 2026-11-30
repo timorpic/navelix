@@ -93,6 +93,7 @@ app (页面 / Route Handler)
 | DUP-12 | 卡片/表单/徽章/空态样式重复 | 后台多个卡片与表单 | 设计原语 + 变体 | 已收敛 |
 | DUP-15 | 日程管理面板私有弹窗 | `schedule-admin-panel.tsx` 手写遮罩/标题/关闭 | 复用共享 `Modal` | 已收敛 |
 | DUP-16 | 后台卡片表面样式重复 7 处 | 系统与个人设置卡片 | 抽取共享 `Card` | 已收敛 |
+| DUP-18 | `system_settings` 读写散落 | `global-config`、`storage-provider`、`license`、`cloud-backup`、`fingerprint` | 统一仓储入口 | 已收敛 |
 | DEP-01 | 会话常量放在数据库类型模块 | `auth/cookie.ts` 经 `db.ts` 打开数据库 | 移到独立会话常量模块 | 已收敛 |
 | DEP-02 | 初始 Schema 反向依赖迁移层 | `db/schema.ts` 从 `migrations/schema.ts` 取 DDL | DDL 常量下沉到 `db/` | 已收敛 |
 | DEP-03 | 后台 Hook 依赖工作区 Hook | `use-admin-links`、`admin-links-table-card` | 纯类型/状态判断下沉 `lib/` | 已收敛（轮询 Hook 作为共享 UI 能力保留） |
@@ -157,4 +158,5 @@ app (页面 / Route Handler)
 | 9 | `b97c714` | 动态错误显式 `code`，favicon 缺失改 404，`ok`/`success` 记为文档契约 |
 | 10 | `5bef00a` | 统一事务入口；用户表清单集中并由恢复/级联删除共用 |
 | 11 | `e0a3274` | 抽取 `Field` / `Badge`；链接探针纯类型与判定下沉 `lib` |
-| 12 | 待填 | 移除无效 `keepCopies`；删除 `logger.ts` 垫片；批量快照补齐指派通知与项目时间戳 |
+| 12 | `4a1d5e7` | 移除无效 `keepCopies`；删除 `logger.ts` 垫片；批量快照补齐指派通知与项目时间戳 |
+| 13 | 待填 | `system_settings` 读写统一经仓储入口 |
